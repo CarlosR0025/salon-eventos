@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cobrar</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'pedidos' }) %>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Cobrar</h1>
+        <p>Cuentas abiertas de tu caja. Al cobrar, la mesa queda libre.</p>
+    </div>
+
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+        <% if (mensaje) { %><div class="ok"><%= mensaje %></div><% } %>
+
+    <!-- Resultado del último cobro -->
+    <% if (ok) { %>
+        <div class="ok">
+            Cobro registrado: <strong>$<%= ok.total.toFixed(2) %></strong>
+            <% if (ok.cambio !== null) { %> · Cambio: <strong>$<%= ok.cambio.toFixed(2) %></strong><% } %>
+            · <a href="/cobrar/ticket?pedidos=<%= ok.ids %>" target="_blank" style="font-weight:600">Ver ticket (PDF)</a>
+        </div>
+    <% } %>
+
+    <% if (cuentas.length === 0) { %>
+        <div class="card"><p class="vacio">No hay cuentas por cobrar.</p></div>
+    <% } %>
+
+    <div class="cuentas">
+        <% cuentas.forEach(function(c) { %>
+        <section class="card cuenta">
+            <h2><%= c.titulo %></h2>
+
+            <ul class="cuenta-pedidos">
+                <% c.pedidos.forEach(function(p) { %>
+                                       <li>
+                        <span>Pedido #<%= p.id %> · <%= p.nombre_cliente %> <small>(<%= p.estado %>)</small></span>
+                        <span class="pedido-der">
+                            $<%= p.total.toFixed(2) %>
+                            <form action="/pedidos/<%= p.id %>/cancelar" method="POST" style="display:inline;margin:0"
+                                  onsubmit="return confirm('¿Cancelar el pedido #<%= p.id %>?')">
+                                <button class="sec" type="submit">Cancelar</button>
+                            </form>
+                        </span>
+                    </li>
+                <% }) %>
+            </ul>
+
+            <div class="cuenta-total">Total <strong>$<%= c.total.toFixed(2) %></strong></div>
+
+            <form class="cobro-form" action="/cobrar" method="POST">
+                <% if (c.mesaId) { %>
+                    <input type="hidden" name="mesa_id" value="<%= c.mesaId %>">
+                <% } else { %>
+                    <input type="hidden" name="pedido_id" value="<%= c.pedidoId %>">
+                <% } %>
+
+                <div class="campo">
+                    <label>Método de pago</label>
+                    <select name="metodo_pago_id" class="metodo">
+                        <% metodos.forEach(function(m) { %>
+                            <option value="<%= m.id %>" data-nombre="<%= m.nombre %>"><%= m.nombre %></option>
+                        <% }) %>
+                    </select>
+                </div>
+
+                <!-- Solo se usa si el método es Efectivo -->
+                <div class="campo recibido-box">
+                    <label>Efectivo recibido</label>
+                    <input type="number" name="recibido" class="recibido" step="0.01" min="0"
+                           data-total="<%= c.total.toFixed(2) %>" placeholder="0.00">
+                    <small class="cambio"></small>
+                </div>
+
+                <button type="submit" style="width:100%">Cobrar $<%= c.total.toFixed(2) %></button>
+            </form>
+        </section>
+        <% }) %>
+    </div>
+</div>
+
+<script>
+(function () {
+    document.querySelectorAll('.cobro-form').forEach(function (form) {
+        var metodo = form.querySelector('.metodo');
+        var caja = form.querySelector('.recibido-box');
+        var recibido = form.querySelector('.recibido');
+        var cambio = form.querySelector('.cambio');
+        var total = Number(recibido.dataset.total);
+
+        // El campo de efectivo solo aparece si el método es "Efectivo"
+        function ajustar() {
+            var esEfectivo = metodo.options[metodo.selectedIndex].dataset.nombre === 'Efectivo';
+            caja.hidden = !esEfectivo;
+            recibido.required = esEfectivo;
+            if (!esEfectivo) { recibido.value = ''; cambio.textContent = ''; }
+        }
+
+        // Muestra el cambio mientras se escribe
+        function calcular() {
+            var r = Number(recibido.value);
+            if (!recibido.value) { cambio.textContent = ''; return; }
+            cambio.textContent = r >= total
+                ? 'Cambio: $' + (r - total).toFixed(2)
+                : 'Faltan $' + (total - r).toFixed(2);
+        }
+
+        metodo.addEventListener('change', ajustar);
+        recibido.addEventListener('input', calcular);
+        ajustar();
+
+        // Evita cobrar dos veces con doble clic
+        form.addEventListener('submit', function () {
+            form.querySelector('button[type="submit"]').disabled = true;
+        });
+    });
+})();
+</script>
+</body>
+</html>

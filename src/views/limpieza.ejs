@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Limpieza</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'limpieza' }) %>
+<%
+    var fecha = function (s) { return s.split('-').reverse().join('/'); };
+    var fechaHora = function (d) {
+        return new Date(d).toLocaleString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    };
+%>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Limpieza</h1>
+        <p>Los salones e inflables pasan solos a limpieza cuando termina su evento. Primero haz la <strong>revisión</strong> (en buen estado o con daños): con ella la caja del evento decide la garantía. Se dan de alta cuando se cumplen los días de limpieza.</p>
+    </div>
+
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+    <% if (ok) { %><div class="ok"><%= ok %></div><% } %>
+
+    <div class="card">
+        <h2>Pendientes <span class="res-cuenta"><%= pendientes.length %></span></h2>
+        <% if (pendientes.length === 0) { %>
+            <p class="vacio">No hay nada pendiente de limpieza.</p>
+        <% } else { %>
+        <div class="tabla">
+        <table>
+            <thead>
+                <tr><th>Tipo</th><th>Nombre</th><th>Origen</th><th>Revisión</th><th>Dar de alta</th></tr>
+            </thead>
+            <tbody>
+                <% pendientes.forEach(function (p) { %>
+                    <tr>
+                        <td><%= p.tipo %></td>
+                        <td><strong><%= p.recurso %></strong><br><small>Enviado <%= fechaHora(p.enviada_en) %></small></td>
+                        <td>
+                            <% if (p.reserva_salon_id) { %>Reserva #<%= p.reserva_salon_id %><% }
+                               else if (p.renta_inflable_id) { %>Renta #<%= p.renta_inflable_id %><% }
+                               else { %>—<% } %>
+                        </td>
+                        <td>
+                            <% if (p.revisada_en) { %>
+                                <% if (p.condicion === 2) { %><span class="res-alerta res-no">Con daños</span>
+                                <% } else { %><span class="res-alerta res-si">En buen estado</span><% } %>
+                            <% } else { %>
+                                <span class="res-alerta res-no">Falta la revisión</span>
+                            <% } %>
+                            <form action="/limpieza/<%= p.id %>/revisar" method="POST" class="lim-rev">
+                                <label><input type="radio" name="condicion" value="1" <%= p.condicion === 2 ? '' : 'checked' %>> En buen estado</label>
+                                <label><input type="radio" name="condicion" value="2" <%= p.condicion === 2 ? 'checked' : '' %>> Con daños</label>
+                                <input name="reporte" maxlength="255" value="<%= p.reporte || '' %>" placeholder="Describe el estado (obligatorio si hay daños)">
+                                <button type="submit"><%= p.revisada_en ? 'Actualizar revisión' : 'Guardar revisión' %></button>
+                            </form>
+                        </td>
+                        <td>
+                            <% if (!p.revisada_en) { %>
+                                <span class="res-alerta res-nada">Primero la revisión</span>
+                            <% } else if (p.puede) { %>
+                                <form action="/limpieza/<%= p.id %>/terminar" method="POST" class="acciones" style="margin:0">
+                                    <input name="observaciones" maxlength="255" placeholder="Observaciones (opcional)">
+                                    <button type="submit">Dar de alta</button>
+                                </form>
+                            <% } else { %>
+                                <span class="res-alerta res-medio">En limpieza · disponible desde el <%= fecha(p.desde) %></span>
+                            <% } %>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+        </div>
+        <% } %>
+    </div>
+
+    <div class="card">
+        <h2>Últimas limpiezas</h2>
+        <% if (historial.length === 0) { %>
+            <p class="vacio">Todavía no hay limpiezas terminadas.</p>
+        <% } else { %>
+        <div class="tabla">
+        <table>
+            <thead>
+                <tr><th>Tipo</th><th>Nombre</th><th>Terminada</th><th>Por</th><th>Revisión</th><th>Observaciones</th></tr>
+            </thead>
+            <tbody>
+                <% historial.forEach(function (h) { %>
+                    <tr>
+                        <td><%= h.tipo %></td>
+                        <td><%= h.recurso %></td>
+                        <td><%= fechaHora(h.limpiada_en) %></td>
+                        <td><%= h.limpio_por || '—' %></td>
+                        <td><%= h.condicion === 2 ? 'Con daños' : (h.condicion === 1 ? 'En buen estado' : '—') %><%= h.reporte ? ' · ' + h.reporte : '' %></td>
+                        <td><%= h.observaciones || '—' %></td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+        </div>
+        <% } %>
+    </div>
+</div>
+</body>
+</html>

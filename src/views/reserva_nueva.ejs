@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nueva reserva</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'reservas' }) %>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Nueva reserva</h1>
+        <p>Reserva un salón con anticipación. Al confirmar se genera el contrato en PDF.</p>
+    </div>
+
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+
+    <% if (salones.length === 0) { %>
+        <div class="card"><p class="vacio">No hay salones disponibles. El administrador debe crearlos en "Salones".</p></div>
+    <% } else { %>
+    <form action="/reservas" method="POST">
+
+        <div class="card">
+            <h2>Cliente</h2>
+            <div class="grid">
+                <div>
+                    <label for="cliente_nombre">Nombre completo</label>
+                    <input id="cliente_nombre" name="cliente_nombre" maxlength="100" value="<%= form.cliente_nombre || '' %>" required>
+                </div>
+                <div>
+                    <label for="cliente_telefono">Teléfono</label>
+                    <input id="cliente_telefono" name="cliente_telefono" maxlength="20" value="<%= form.cliente_telefono || '' %>" required>
+                </div>
+                <div>
+                    <label for="cliente_email">Correo (opcional)</label>
+                    <input id="cliente_email" name="cliente_email" type="email" maxlength="150" value="<%= form.cliente_email || '' %>">
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Evento</h2>
+            <div class="grid">
+                <div>
+                    <label for="salon_id">Salón</label>
+                    <select id="salon_id" name="salon_id" required>
+                        <option value="">Elige un salón</option>
+                        <% salones.forEach(function(s) { %>
+                            <option value="<%= s.id %>"
+                                    data-capacidad="<%= s.capacidad_maxima %>"
+                                    data-precio="<%= Number(s.precio_base).toFixed(2) %>"
+                                    data-tamano="<%= s.tamano %>"
+                                                                       <%= String(form.salon_id) === String(s.id) ? 'selected' : '' %>
+                                    <%= s.estado_id === 2 ? 'disabled' : '' %>>
+                                <%= s.nombre %> (<%= s.tamano %>)<%= s.estado_id === 2 ? ' · En limpieza' : '' %>
+                            </option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div>
+                    <label for="fecha_evento">Fecha del evento</label>
+                    <input id="fecha_evento" name="fecha_evento" type="date" min="<%= minFecha %>" value="<%= form.fecha_evento || '' %>" required>
+                </div>
+                <div>
+                    <label for="hora_inicio">Hora de inicio</label>
+                    <input id="hora_inicio" name="hora_inicio" type="time" value="<%= form.hora_inicio || '' %>" required>
+                </div>
+                <div>
+                    <label for="hora_fin">Hora de fin</label>
+                    <input id="hora_fin" name="hora_fin" type="time" value="<%= form.hora_fin || '' %>" required>
+                </div>
+                <div>
+                    <label for="num_personas">Número de personas</label>
+                    <input id="num_personas" name="num_personas" type="number" min="1" step="1" value="<%= form.num_personas || '' %>" required>
+                </div>
+            </div>
+
+            <div id="info-salon" class="aviso-cuenta" hidden></div>
+            <div id="disp" hidden></div>
+
+            <label class="chk">
+                <input type="checkbox" name="con_alimentos" value="1" <%= form.con_alimentos === '1' ? 'checked' : '' %>>
+                La renta incluye alimentos (el menú del evento se elige después, con anticipación)
+            </label>
+            <label class="chk">
+                <input type="checkbox" id="menores" name="es_fiesta_menores" value="1" <%= form.es_fiesta_menores === '1' ? 'checked' : '' %>>
+                Es fiesta de menores
+            </label>
+            <div class="campo" id="adulto-box" hidden>
+                <label for="adulto_responsable">Adulto responsable de los menores</label>
+                <input id="adulto_responsable" name="adulto_responsable" maxlength="100" value="<%= form.adulto_responsable || '' %>">
+            </div>
+        </div>
+        
+        <div class="card" id="brincolines" data-elegidos="<%= [].concat(form.inflables || []).join(',') %>">
+            <h2>Brincolín incluido (opcional)</h2>
+            <p class="ayuda" id="brin-info">Elige el salón y la fecha para ver los brincolines disponibles.</p>
+            <div class="catalogo" id="brin-lista"></div>
+        </div>
+
+        <div class="card">
+            <h2>Términos y condiciones</h2>
+            <div class="terminos">
+                <ol>
+                    <% terminos.forEach(function(t) { %><li><%= t %></li><% }) %>
+                </ol>
+            </div>
+            <p class="ayuda">El contrato en PDF incluirá solo los términos que apliquen a las opciones elegidas (alimentos, fiesta de menores).</p>
+
+            <label class="chk">
+                <input type="checkbox" name="acepto_terminos" value="1" required>
+                El cliente acepta los términos y condiciones
+            </label>
+            <div class="campo">
+                <label for="firma">Firma (nombre completo del cliente)</label>
+                <input id="firma" name="firma" maxlength="100" value="<%= form.firma || '' %>" required>
+            </div>
+
+            <button type="submit" style="width:100%">Confirmar reserva y generar contrato</button>
+        </div>
+    </form>
+    <% } %>
+</div>
+
+<script>
+(function () {
+    var salon = document.getElementById('salon_id');
+    if (!salon) return;
+    var fecha = document.getElementById('fecha_evento');
+    var personas = document.getElementById('num_personas');
+    var info = document.getElementById('info-salon');
+    var disp = document.getElementById('disp');
+    var menores = document.getElementById('menores');
+    var adultoBox = document.getElementById('adulto-box');
+    var adulto = document.getElementById('adulto_responsable');
+    var brinCard = document.getElementById('brincolines');
+    var brinInfo = document.getElementById('brin-info');
+    var brinLista = document.getElementById('brin-lista');
+    var elegidos = (brinCard.dataset.elegidos || '').split(',').filter(Boolean); // si el formulario volvió con un error
+    var consulta = 0;      // número de consulta, para ignorar respuestas viejas
+    var consultaBrin = 0;
+    var maxBrin = 0;
+
+    function dinero(n) { return '$' + Number(n).toFixed(2); }
+
+    // Muestra capacidad y precio del salón elegido
+    function actualizarSalon() {
+        var op = salon.options[salon.selectedIndex];
+        if (!op || !op.value) {
+            info.hidden = true;
+            personas.removeAttribute('max');
+            disp.hidden = true;
+        } else {
+            personas.max = op.dataset.capacidad;
+            info.textContent = op.dataset.tamano + ' · Capacidad máxima: ' + op.dataset.capacidad
+                + ' personas · Renta: ' + dinero(op.dataset.precio);
+            info.hidden = false;
+            consultar();
+        }
+        cargarBrincolines();
+    }
+
+    // Pregunta al servidor qué horarios ya están ocupados ese día
+        async function consultar() {
+        disp.hidden = true;
+        if (!salon.value || !fecha.value) return;
+        var esta = ++consulta;
+        try {
+            var resp = await fetch('/reservas/disponibilidad?salon_id=' + encodeURIComponent(salon.value)
+                + '&fecha=' + encodeURIComponent(fecha.value));
+            var datos = await resp.json();
+            if (esta !== consulta || !resp.ok) return;
+            var cercanos = datos.cercanos || [];
+            if (cercanos.length > 0) {
+                disp.className = 'err';
+                disp.textContent = 'Ese salón tiene otro evento el ' + cercanos.map(function (c) { return c.fecha; }).join(', ')
+                    + '. Después de cada evento necesita ' + datos.dias_limpieza + ' días de limpieza: elige otra fecha.';
+            } else if (datos.ocupados.length > 0) {
+                disp.className = 'aviso-cuenta';
+                disp.textContent = 'Horarios ya ocupados ese día: ' + datos.ocupados.map(function (o) {
+                    return o.inicio + ' a ' + o.fin + ' (reserva #' + o.id + ')';
+                }).join(', ');
+            } else {
+                disp.className = 'ok';
+                disp.textContent = 'Ese día el salón no tiene reservas: todo el horario está libre.';
+            }
+            disp.hidden = false;
+        } catch (e) {
+            /* si falla la consulta, el servidor igual revisa los choques al guardar */
+        }
+    }
+
+    // ---- Brincolín incluido ----
+    // Una tarjeta con foto, medidas y una casilla. Se arma con el DOM (sin HTML suelto) por seguridad.
+    function tarjeta(i) {
+        var label = document.createElement('label');
+        label.className = 'inf-card inf-elegible';
+
+        var cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.name = 'inflables';
+        cb.value = i.id;
+        cb.className = 'inf-check';
+        cb.checked = elegidos.indexOf(String(i.id)) !== -1;
+        cb.addEventListener('change', limitar);
+
+        var foto = document.createElement('div');
+        foto.className = 'inf-foto';
+        if (i.foto) {
+            var img = document.createElement('img');
+            img.src = i.foto;
+            img.alt = i.nombre;
+            foto.appendChild(img);
+        } else {
+            foto.textContent = 'Sin imagen';
+        }
+
+        var datos = document.createElement('div');
+        datos.className = 'inf-info';
+        var titulo = document.createElement('h3');
+        titulo.textContent = i.nombre;
+        var medidas = document.createElement('span');
+        medidas.className = 'inf-medidas';
+        medidas.textContent = i.medidas;
+        datos.appendChild(titulo);
+        datos.appendChild(medidas);
+        if (i.descripcion) {
+            var desc = document.createElement('span');
+            desc.className = 'inf-medidas';
+            desc.textContent = i.descripcion;
+            datos.appendChild(desc);
+        }
+
+        label.appendChild(cb);
+        label.appendChild(foto);
+        label.appendChild(datos);
+        return label;
+    }
+
+    // No deja marcar más del máximo del salón y resalta los marcados
+    function limitar() {
+        var marcados = brinLista.querySelectorAll('input:checked').length;
+        brinLista.querySelectorAll('input[type=checkbox]').forEach(function (c) {
+            c.disabled = !c.checked && marcados >= maxBrin;
+            c.closest('label').classList.toggle('sel', c.checked);
+        });
+    }
+
+    async function cargarBrincolines() {
+        brinLista.innerHTML = '';
+        if (!salon.value || !fecha.value) {
+            brinInfo.textContent = 'Elige el salón y la fecha para ver los brincolines disponibles.';
+            return;
+        }
+        var esta = ++consultaBrin;
+        brinInfo.textContent = 'Buscando brincolines disponibles…';
+        try {
+          var resp = await fetch('/brincolines-disponibles?salon_id=' + encodeURIComponent(salon.value)
+                + '&fecha=' + encodeURIComponent(fecha.value));
+            var datos = await resp.json();
+            if (esta !== consultaBrin || !resp.ok) return;
+
+            maxBrin = datos.max;
+            if (datos.inflables.length === 0) {
+                brinInfo.textContent = 'No hay brincolines disponibles para esa fecha.';
+                return;
+            }
+            brinInfo.textContent = 'El salón ' + datos.tamano.toLowerCase() + ' incluye hasta ' + datos.max
+                + (datos.max === 1 ? ' brincolín' : ' brincolines') + ' sin costo extra. Elige el que más le guste al cliente.';
+            datos.inflables.forEach(function (i) { brinLista.appendChild(tarjeta(i)); });
+            elegidos = [];  // la selección guardada solo se usa la primera vez
+            limitar();
+        } catch (e) {
+            brinInfo.textContent = 'No se pudo cargar el catálogo de brincolines.';
+        }
+    }
+
+    // El adulto responsable solo se pide si es fiesta de menores
+    function ajustarMenores() {
+        adultoBox.hidden = !menores.checked;
+        adulto.required = menores.checked;
+    }
+
+    salon.addEventListener('change', actualizarSalon);
+    fecha.addEventListener('change', function () { consultar(); cargarBrincolines(); });
+    menores.addEventListener('change', ajustarMenores);
+    actualizarSalon();
+    ajustarMenores();
+})();
+</script>
+</body>
+</html>

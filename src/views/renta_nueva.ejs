@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nueva renta de inflable</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'rentas' }) %>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Nueva renta de inflable</h1>
+        <p>Renta por día con entrega y recolección en el domicilio del cliente. Al confirmar se genera el contrato en PDF.</p>
+    </div>
+
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+
+    <form action="/rentas-inflables" method="POST">
+
+        <div class="card">
+            <h2>Cliente</h2>
+            <div class="grid">
+                <div>
+                    <label for="cliente_nombre">Nombre completo</label>
+                    <input id="cliente_nombre" name="cliente_nombre" maxlength="100" value="<%= form.cliente_nombre || '' %>" required>
+                </div>
+                <div>
+                    <label for="cliente_telefono">Teléfono</label>
+                    <input id="cliente_telefono" name="cliente_telefono" maxlength="20" value="<%= form.cliente_telefono || '' %>" required>
+                </div>
+                <div>
+                    <label for="cliente_email">Correo (opcional)</label>
+                    <input id="cliente_email" name="cliente_email" type="email" maxlength="150" value="<%= form.cliente_email || '' %>">
+                </div>
+            </div>
+        </div>
+
+        <div class="card" id="catalogo-card" data-elegido="<%= form.inflable_id || '' %>">
+            <h2>Fecha e inflable</h2>
+            <div class="grid">
+                <div>
+                    <label for="fecha_renta">Fecha de la renta</label>
+                    <input id="fecha_renta" name="fecha_renta" type="date" min="<%= minFecha %>" value="<%= form.fecha_renta || '' %>" required>
+                </div>
+            </div>
+            <p class="ayuda" id="cat-info">Elige la fecha para ver los inflables disponibles.</p>
+            <div class="catalogo" id="cat-lista"></div>
+        </div>
+
+        <div class="card">
+            <h2>Entrega y recolección</h2>
+            <div class="campo">
+                <label for="direccion_entrega">Dirección donde se instala (calle, número, colonia y referencias)</label>
+                <input id="direccion_entrega" name="direccion_entrega" maxlength="255" value="<%= form.direccion_entrega || '' %>" required>
+            </div>
+            <p class="ayuda">El inflable se entrega y se recoge el mismo día en este domicilio.</p>
+
+            <h3 class="cat">Condiciones del sitio</h3>
+            <p class="ayuda">Confirma con el cliente que el lugar cumple lo siguiente. Si no lo cumple, el inflable no se instala y no hay reembolso.</p>
+            <label class="chk"><input type="checkbox" name="sitio_espacio" value="1" <%= form.sitio_espacio === '1' ? 'checked' : '' %> required> Hay espacio suficiente para las medidas del inflable</label>
+            <label class="chk"><input type="checkbox" name="sitio_luz" value="1" <%= form.sitio_luz === '1' ? 'checked' : '' %> required> Hay una toma de corriente cercana</label>
+            <label class="chk"><input type="checkbox" name="sitio_terreno" value="1" <%= form.sitio_terreno === '1' ? 'checked' : '' %> required> El terreno es plano, firme y está limpio de objetos peligrosos</label>
+        </div>
+
+        <div class="card">
+            <h2>Términos y condiciones</h2>
+            <div class="terminos">
+                <ol>
+                    <% terminos.forEach(function (t) { %><li><%= t %></li><% }) %>
+                </ol>
+            </div>
+            <p class="ayuda">Al recibir el pago se deja una garantía de $<%= Number(cuota).toFixed(2) %>.</p>
+
+            <label class="chk">
+                <input type="checkbox" name="acepto_terminos" value="1" required>
+                El cliente acepta los términos y condiciones
+            </label>
+            <div class="campo">
+                <label for="firma">Firma (nombre completo del cliente)</label>
+                <input id="firma" name="firma" maxlength="100" value="<%= form.firma || '' %>" required>
+            </div>
+
+            <button type="submit" style="width:100%">Confirmar renta y generar contrato</button>
+        </div>
+    </form>
+</div>
+
+<script>
+(function () {
+    var fecha = document.getElementById('fecha_renta');
+    var card = document.getElementById('catalogo-card');
+    var info = document.getElementById('cat-info');
+    var lista = document.getElementById('cat-lista');
+    var elegido = card.dataset.elegido || '';   // si el formulario volvió con un error
+    var consulta = 0;                            // para ignorar respuestas viejas
+
+    function dinero(n) { return '$' + Number(n).toFixed(2); }
+
+    // Tarjeta con foto, medidas, precio y un botón de opción. Se arma con el DOM (sin HTML suelto) por seguridad.
+    function tarjeta(i) {
+        var label = document.createElement('label');
+        label.className = 'inf-card inf-elegible';
+
+        var radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'inflable_id';
+        radio.value = i.id;
+        radio.className = 'inf-check';
+        radio.required = true;
+        radio.checked = String(i.id) === elegido;
+        radio.addEventListener('change', marcar);
+
+        var foto = document.createElement('div');
+        foto.className = 'inf-foto';
+        if (i.foto) {
+            var img = document.createElement('img');
+            img.src = i.foto;
+            img.alt = i.nombre;
+            foto.appendChild(img);
+        } else {
+            foto.textContent = 'Sin imagen';
+        }
+
+        var datos = document.createElement('div');
+        datos.className = 'inf-info';
+        var titulo = document.createElement('h3');
+        titulo.textContent = i.nombre;
+        var medidas = document.createElement('span');
+        medidas.className = 'inf-medidas';
+        medidas.textContent = i.medidas;
+        var precio = document.createElement('span');
+        precio.className = 'inf-precio';
+        precio.textContent = dinero(i.precio) + ' por día';
+        datos.appendChild(titulo);
+        datos.appendChild(medidas);
+        if (i.descripcion) {
+            var desc = document.createElement('span');
+            desc.className = 'inf-medidas';
+            desc.textContent = i.descripcion;
+            datos.appendChild(desc);
+        }
+        datos.appendChild(precio);
+
+        label.appendChild(radio);
+        label.appendChild(foto);
+        label.appendChild(datos);
+        return label;
+    }
+
+    // Resalta la tarjeta elegida
+    function marcar() {
+        lista.querySelectorAll('input[type=radio]').forEach(function (r) {
+            r.closest('label').classList.toggle('sel', r.checked);
+        });
+    }
+
+    async function cargar() {
+        lista.innerHTML = '';
+        if (!fecha.value) {
+            info.textContent = 'Elige la fecha para ver los inflables disponibles.';
+            return;
+        }
+        var esta = ++consulta;
+        info.textContent = 'Buscando inflables disponibles…';
+        try {
+            var resp = await fetch('/inflables-libres?fecha=' + encodeURIComponent(fecha.value));
+            var datos = await resp.json();
+            if (esta !== consulta || !resp.ok) return;
+            if (datos.inflables.length === 0) {
+                info.textContent = 'No hay inflables disponibles para esa fecha.';
+                return;
+            }
+            info.textContent = 'Inflables disponibles ese día (' + datos.inflables.length + '). Elige uno:';
+            datos.inflables.forEach(function (i) { lista.appendChild(tarjeta(i)); });
+            elegido = '';   // la selección guardada solo se usa la primera vez
+            marcar();
+        } catch (e) {
+            info.textContent = 'No se pudo cargar el catálogo de inflables.';
+        }
+    }
+
+    fecha.addEventListener('change', cargar);
+    cargar();
+})();
+</script>
+</body>
+</html>

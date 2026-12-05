@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ingredientes</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'empleados' }) %>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Ingedientes</h1>
+        <p>Catalogo de ingredientes y precio de los extras.</p>
+    </div>
+
+    <% if (mensaje) { %><div class="ok"><%= mensaje %></div><% } %>
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+
+    <div class="card">
+        <h2>Nuevo ingrediente</h2>
+        <form class="grid" action="/ingredientes" method="POST">
+            <div><label for="nombre">Nombre</label><input id="nombre" name="nombre" placeholder="Ej. Queso" required></div>
+            <div><label for="precio_extra">Precio como extra (opcional)</label><input id="precio_extra" name="precio_extra" type="number" step="0.01" min="0" placeholder="0.00"></div>
+            <div><button type="submit">Crear ingrediente</button></div>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Lista de ingredientes</h2>
+        <% if (ingredientes.length === 0) { %>
+            <p class="vacio">Todavía no hay ingredientes.</p>
+        <% } else { %>
+        <div class="tabla">
+        <table>
+            <thead><tr><th>Ingrediente</th><th>Precio extra</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+                <% ingredientes.forEach(function(i) { %>
+                    <tr class="<%= i.activo ? '' : 'off' %>">
+                        <td><%= i.nombre %></td>
+                        <td>$<%= Number(i.precio_extra).toFixed(2) %></td>
+                        <td><%= i.activo ? 'Activo' : 'Inactivo' %></td>
+                        <td>
+                            <form action="/ingredientes/<%= i.id %>/estado" method="POST" style="margin:0">
+                                <button class="sec" type="submit"><%= i.activo ? 'Desactivar' : 'Activar' %></button>
+                            </form>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+        </div>
+        <% } %>
+    </div>
+</div>
+</body>
+</html>

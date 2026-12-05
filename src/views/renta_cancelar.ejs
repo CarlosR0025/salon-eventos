@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cancelar renta #<%= plan.renta.id %></title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'rentas' }) %>
+<%
+    var fecha = function (s) { return s.split('-').reverse().join('/'); };
+    var dinero = function (n) { return '$' + Number(n).toFixed(2); };
+    var r = plan.renta;
+%>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Cancelar renta #<%= r.id %></h1>
+        <p><%= r.inflable %> · <%= fecha(r.fecha) %></p>
+    </div>
+
+    <div class="acciones" style="margin:0 0 16px">
+        <a class="btn btn-sm" href="/rentas-inflables/<%= r.id %>/pagos">← Volver a pagos y garantía</a>
+        <a class="btn btn-sm" href="/rentas-inflables">Todas las rentas</a>
+    </div>
+
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+
+    <div class="card">
+        <h2>Renta</h2>
+        <ul class="corte-lista">
+            <li><span>Cliente</span><strong><%= r.cliente %></strong></li>
+            <li><span>Estado</span><strong><%= r.estado %></strong></li>
+            <li><span>Inflable</span><strong><%= r.inflable %><%= plan.inflableBaja ? ' (dado de baja)' : '' %></strong></li>
+        </ul>
+    </div>
+
+    <% if (!plan.puede) { %>
+        <div class="card"><p class="vacio" style="margin:0"><%= plan.motivo %></p></div>
+    <% } else { %>
+
+    <% if (plan.inflableBaja) { %>
+        <div class="ok">
+            Este inflable fue dado de baja, así que el fallo es del salón: se <strong>reembolsa todo</strong> lo pagado,
+            por el mismo método con el que se pagó.
+            <br>Si el cliente prefiere otro modelo o cambiar la fecha, usa <a href="/rentas-inflables/<%= r.id %>/modificar" style="font-weight:600">Cambiar inflable o fecha</a> en lugar de cancelar.
+        </div>
+    <% } else { %>
+        <div class="err">
+            <strong>Esta cancelación no tiene reembolso.</strong>
+            Las rentas no tienen devolución: la renta se cancela y el dinero pagado se queda en el salón.
+            Si lo que quiere el cliente es otro modelo u otra fecha, usa
+            <a href="/rentas-inflables/<%= r.id %>/modificar" style="font-weight:600">Cambiar inflable o fecha</a>.
+        </div>
+    <% } %>
+
+    <div class="card">
+        <h2>Qué pasará al cancelar</h2>
+        <ul class="corte-lista">
+            <li><span>Total pagado por el cliente</span><strong><%= dinero(plan.pagado) %></strong></li>
+            <li><span>Se queda en el salón</span><strong><%= dinero(plan.retenido) %></strong></li>
+            <li class="corte-esperado"><span>Reembolso de pagos</span><strong><%= dinero(plan.reembolso) %></strong></li>
+            <% if (plan.garantia) { %>
+                <li><span>Garantía (se devuelve)</span><strong><%= dinero(plan.garantia.monto) %></strong></li>
+            <% } %>
+        </ul>
+
+        <% if (plan.reembolsos.length > 0 || plan.garantia) { %>
+            <h3 class="cat">Dinero que se devuelve (mismo método de pago)</h3>
+            <div class="tabla">
+            <table>
+                <thead><tr><th>Concepto</th><th>Método</th><th>Monto</th></tr></thead>
+                <tbody>
+                    <% plan.reembolsos.forEach(function (x) { %>
+                        <tr><td>Reembolso de pagos</td><td><%= x.metodo %></td><td><%= dinero(x.monto) %></td></tr>
+                    <% }) %>
+                    <% if (plan.garantia) { %>
+                        <tr><td>Garantía</td><td><%= plan.garantia.metodo %></td><td><%= dinero(plan.garantia.monto) %></td></tr>
+                    <% } %>
+                </tbody>
+                <tfoot>
+                    <tr><td colspan="2"><strong>Total a devolver</strong></td><td><strong><%= dinero(plan.totalDevolver) %></strong></td></tr>
+                </tfoot>
+            </table>
+            </div>
+        <% } else { %>
+            <p class="ayuda" style="margin-top:12px">No hay dinero que devolver.</p>
+        <% } %>
+    </div>
+
+    <div class="card">
+        <h2>Confirmar</h2>
+        <% if (plan.mueveDinero && !puedeEjecutar) { %>
+            <p class="vacio" style="margin:0">
+                Hay dinero que devolver y sale de la caja: solo lo puede registrar el cajero de Inflables con su caja abierta.
+            </p>
+        <% } else { %>
+        <form action="/rentas-inflables/<%= r.id %>/cancelar" method="POST">
+            <input type="hidden" name="total_devolver" value="<%= plan.totalDevolver.toFixed(2) %>">
+            <div class="campo">
+                <label for="motivo">Motivo (opcional)</label>
+                <input id="motivo" name="motivo" maxlength="150" placeholder="Ej. El cliente ya no la necesita">
+            </div>
+            <label class="chk"><input type="checkbox" name="confirmar" value="1" required> Entiendo que la cancelación no se puede deshacer</label>
+            <button type="submit" style="width:100%" onclick="return confirm('¿Cancelar la renta #<%= r.id %>?')">Cancelar la renta</button>
+        </form>
+        <% } %>
+    </div>
+
+    <% } %>
+</div>
+</body>
+</html>

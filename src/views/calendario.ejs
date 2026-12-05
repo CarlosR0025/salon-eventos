@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Calendario de ocupación</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <%- include('partials/nav', { activo: 'panel' }) %>
+
+    <main class="fin-pagina">
+        <h1>Calendario de ocupación</h1>
+        <p class="mc-sub">Salones e inflables ocupados por fecha. Pulsa un día para ver el detalle.</p>
+
+        <!-- Filtro y navegación de mes -->
+        <div class="cal-barra">
+            <div class="cal-filtros">
+                <a class="btn btn-sm <%= ver === 'todo' ? 'btn-primario' : '' %>" href="/calendario?mes=<%= mes %>&ver=todo">Todo</a>
+                <a class="btn btn-sm <%= ver === 'salones' ? 'btn-primario' : '' %>" href="/calendario?mes=<%= mes %>&ver=salones">Salones</a>
+                <a class="btn btn-sm <%= ver === 'inflables' ? 'btn-primario' : '' %>" href="/calendario?mes=<%= mes %>&ver=inflables">Inflables</a>
+            </div>
+            <div class="cal-meses">
+                <a class="btn btn-sm" href="/calendario?mes=<%= anterior %>&ver=<%= ver %>">‹ Anterior</a>
+                <strong class="cal-titulo"><%= titulo %></strong>
+                <a class="btn btn-sm" href="/calendario?mes=<%= siguiente %>&ver=<%= ver %>">Siguiente ›</a>
+                <a class="btn btn-sm" href="/calendario?ver=<%= ver %>">Hoy</a>
+            </div>
+        </div>
+
+        <div class="cal-leyenda">
+            <span><i class="cal-punto cal-salon"></i> Salón</span>
+            <span><i class="cal-punto cal-inflable"></i> Inflable</span>
+        </div>
+
+        <!-- Calendario -->
+        <div class="cal-grid">
+            <% ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].forEach(n => { %>
+                <div class="cal-cab"><%= n %></div>
+            <% }) %>
+
+            <% celdas.forEach(c => { %>
+                <% if (!c) { %>
+                    <div class="cal-vacia"></div>
+                <% } else { %>
+                    <button type="button" class="cal-dia <%= c.fecha === hoy ? 'cal-hoy' : '' %>" data-fecha="<%= c.fecha %>">
+                        <span class="cal-num"><%= c.dia %></span>
+                        <% if (c.salones > 0) { %><span class="cal-chip cal-salon">Salón ×<%= c.salones %></span><% } %>
+                        <% if (c.inflables > 0) { %><span class="cal-chip cal-inflable">Inflable ×<%= c.inflables %></span><% } %>
+                    </button>
+                <% } %>
+            <% }) %>
+        </div>
+
+        <!-- Detalle del día -->
+        <section class="cal-detalle" id="detalle">
+            <p class="mc-sub">Selecciona un día para ver qué está ocupado.</p>
+        </section>
+
+        <div class="mc-botones" style="margin-top:20px">
+            <a class="btn" href="/reservas">Ver reservas</a>
+            <a class="btn" href="/rentas-inflables">Ver rentas</a>
+            <a class="btn" href="/panel">Volver al panel</a>
+        </div>
+    </main>
+
+    <script type="application/json" id="datos"><%- datosJson %></script>
+    <script>
+        const datos = JSON.parse(document.getElementById('datos').textContent);
+        const detalle = document.getElementById('detalle');
+        const hoy = '<%= hoy %>';
+        const mes = '<%= mes %>';
+
+        function el(tag, clase, texto) {
+            const e = document.createElement(tag);
+            if (clase) e.className = clase;
+            if (texto !== undefined) e.textContent = texto;
+            return e;
+        }
+
+        function mostrar(fecha) {
+            document.querySelectorAll('.cal-dia').forEach(b => {
+                b.classList.toggle('cal-sel', b.dataset.fecha === fecha);
+            });
+
+            const eventos = datos.porDia[fecha] || [];
+            const nodos = [];
+
+            const texto = new Date(fecha + 'T00:00:00').toLocaleDateString('es-MX',
+                { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            nodos.push(el('h2', '', texto.charAt(0).toUpperCase() + texto.slice(1)));
+
+            if (eventos.length === 0) {
+                nodos.push(el('p', 'mc-sub', 'No hay nada ocupado este día.'));
+            }
+
+            eventos.forEach(ev => {
+                const tarjeta = el('div', 'cal-evento ' + (ev.tipo === 'salon' ? 'cal-borde-salon' : 'cal-borde-inflable'));
+                const cab = el('div', 'cal-evento-cab');
+                cab.appendChild(el('strong', '', ev.titulo));
+                if (ev.estado) cab.appendChild(el('span', 'cal-estado', ev.estado));
+                tarjeta.appendChild(cab);
+                tarjeta.appendChild(el('p', 'mc-sub', ev.detalle));
+                const enlace = el('a', 'folio', 'Abrir');
+                enlace.setAttribute('href', ev.enlace);
+                tarjeta.appendChild(enlace);
+                nodos.push(tarjeta);
+            });
+
+            // Inflables libres ese día (los activos que nadie ocupa)
+            if (datos.ver !== 'salones') {
+                const ocupados = new Set(eventos.filter(e => e.inflableId).map(e => e.inflableId));
+                const libres = datos.inflables.filter(i => !ocupados.has(i.id));
+                nodos.push(el('h3', '', 'Inflables libres este día'));
+                if (libres.length === 0) {
+                    nodos.push(el('p', 'mc-sub', 'No hay inflables libres.'));
+                } else {
+                    const lista = el('div', 'cal-libres');
+                    libres.forEach(i => lista.appendChild(el('span', 'cal-chip cal-inflable', i.nombre)));
+                    nodos.push(lista);
+                }
+            }
+
+            detalle.replaceChildren(...nodos);
+        }
+
+        document.querySelectorAll('.cal-dia').forEach(b => {
+            b.addEventListener('click', () => mostrar(b.dataset.fecha));
+        });
+
+        // Al abrir: hoy si está en este mes; si no, el primer día con algo ocupado
+        const fechas = Object.keys(datos.porDia).sort();
+        if (hoy.slice(0, 7) === mes) mostrar(hoy);
+        else if (fechas.length > 0) mostrar(fechas[0]);
+    </script>
+</body>
+</html>

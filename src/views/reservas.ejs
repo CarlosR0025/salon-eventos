@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reservas</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'reservas' }) %>
+<%
+    var fecha = function (s) { return s.split('-').reverse().join('/'); };
+    var dinero = function (n) { return '$' + Number(n).toFixed(2); };
+%>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Reservas de salón</h1>
+        <p>Eventos reservados. Toca el folio para ver la reserva completa (contrato, pagos, garantía y brincolín).</p>
+    </div>
+
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+    <% if (mensaje) { %><div class="ok"><%= mensaje %></div><% } %>
+    <% if (ok) { %>
+        <div class="ok">
+            Reserva #<%= ok %> confirmada.
+            <a href="/reservas/<%= ok %>/contrato" target="_blank" style="font-weight:600">Ver contrato (PDF)</a>
+        </div>
+    <% } %>
+
+    <p><a href="/reservas/nueva" style="display:inline-block;background:#F2A93B;color:#1B1538;border-radius:10px;padding:10px 18px;font-weight:600;text-decoration:none">Nueva reserva</a></p>
+
+    <% [
+        { titulo: 'Próximas', ayuda: 'Faltan ' + diasProximas + ' días o menos', filas: proximas, vacio: 'No hay reservas próximas.', cerrada: false },
+        { titulo: 'Más adelante', ayuda: 'Faltan más de ' + diasProximas + ' días', filas: lejanas, vacio: 'No hay reservas para fechas más lejanas.', cerrada: false },
+        { titulo: 'Concluidas', ayuda: 'Ya pasaron o se cancelaron (últimas 50)', filas: concluidas, vacio: 'Todavía no hay reservas concluidas.', cerrada: true }
+    ].forEach(function (grupo) { %>
+    <details class="card res-grupo" <%= (grupo.cerrada && grupo.filas.length > 0) ? '' : 'open' %>>
+        <summary>
+            <h2><%= grupo.titulo %> <span class="res-cuenta"><%= grupo.filas.length %></span></h2>
+            <span class="ayuda"><%= grupo.ayuda %></span>
+        </summary>
+        <% if (grupo.filas.length === 0) { %>
+            <p class="vacio"><%= grupo.vacio %></p>
+        <% } else { %>
+        <div class="tabla">
+        <table>
+            <thead>
+                <tr><th>Folio</th><th>Salón</th><th>Fecha</th><th>Horario</th><th>Cliente</th><th>Personas</th><th>Alimentos</th><th>Renta</th><th>Estado</th><th>Pago y garantía</th></tr>
+            </thead>
+            <tbody>
+                <% grupo.filas.forEach(function (r) { %>
+                    <tr class="<%= r.estado_reserva_id === 4 ? 'off' : '' %>">
+                        <td><a class="folio" href="/reservas/<%= r.id %>">#<%= r.id %></a></td>
+                        <td><%= r.salon %></td>
+                        <td><%= fecha(r.fecha) %></td>
+                        <td><%= r.inicio %> – <%= r.fin %></td>
+                        <td><%= r.cliente %><br><small><%= r.telefono %></small></td>
+                        <td><%= r.num_personas %><%= r.es_fiesta_menores ? ' · menores' : '' %></td>
+                        <td><%= r.con_alimentos ? 'Sí' : 'No' %></td>
+                        <td><%= dinero(r.monto_renta) %></td>
+                        <td><%= r.estado_vista %></td>
+                        <td>
+                            <% if (r.alerta_pago) { %>
+                                <div class="res-alertas">
+                                    <span class="res-alerta <%= r.alerta_pago.clase %>"><%= r.alerta_pago.texto %></span>
+                                    <span class="res-alerta <%= r.alerta_garantia.clase %>"><%= r.alerta_garantia.texto %></span>
+                                                                        <% if (r.cambio_aviso > 0) { %><span class="res-alerta res-medio">Brincolín cambiado sin costo · avisar al cliente</span><% } %>
+                                    <% if (r.cambio_sin > 0) { %><span class="res-alerta res-no">Brincolín dado de baja · sin reemplazo</span><% } %>
+                                </div>
+                            <% } else { %>
+                                <span class="ayuda">—</span>
+                            <% } %>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+        </div>
+        <% } %>
+    </details>
+    <% }) %>
+</div>
+</body>
+</html>

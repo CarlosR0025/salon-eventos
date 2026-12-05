@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="refresh" content="30">
+    <title>Comida de eventos</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'cocina' }) %>
+<%
+    var fecha = function (s) { return s.split('-').reverse().join('/'); };
+%>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Comida de eventos</h1>
+        <p>Pedidos de los salones para hoy y mañana. La pantalla se actualiza sola.</p>
+    </div>
+
+    <p><a href="/cocina">← Volver a la cola del restaurante</a></p>
+
+    <% if (eventos.length === 0) { %>
+        <div class="card"><p class="vacio">No hay comida de eventos por preparar.</p></div>
+    <% } %>
+
+    <div class="cuentas">
+        <% eventos.forEach(function (ev) { %>
+        <section class="card cuenta">
+            <h2><%= ev.salon %> <%= ev.fecha === hoy ? '· HOY' : '· ' + fecha(ev.fecha) %></h2>
+            <p class="ayuda" style="margin-top:0"><%= ev.inicio %> a <%= ev.fin %> · <%= ev.cliente %> · <%= ev.personas %> personas</p>
+
+            <ul class="cuenta-pedidos">
+                <% ev.lineas.forEach(function (l) { %>
+                    <li>
+                        <span><strong><%= l.cantidad %>×</strong> <%= l.producto %></span>
+                        <span><span class="badge <%= l.estado_id === 2 ? 'badge-vigente' : 'badge-programado' %>"><%= l.estado_id === 2 ? 'En preparación' : 'Pendiente' %></span></span>
+                    </li>
+                <% }) %>
+            </ul>
+
+            <% if (ev.pendientes > 0) { %>
+                <form action="/cocina/eventos/<%= ev.id %>/avanzar" method="POST" style="margin:0 0 8px">
+                    <input type="hidden" name="accion" value="preparar">
+                    <button type="submit" style="width:100%">Marcar en preparación</button>
+                </form>
+            <% } %>
+            <% if (ev.enPreparacion > 0) { %>
+                <form action="/cocina/eventos/<%= ev.id %>/avanzar" method="POST" style="margin:0">
+                    <input type="hidden" name="accion" value="entregar">
+                    <button class="sec" type="submit" style="width:100%">Marcar entregado</button>
+                </form>
+            <% } %>
+        </section>
+        <% }) %>
+    </div>
+</div>
+</body>
+</html>

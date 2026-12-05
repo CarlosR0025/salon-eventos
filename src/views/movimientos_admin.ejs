@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Movimientos de caja</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <%- include('partials/nav', { activo: 'panel' }) %>
+
+    <% const $ = n => '$' + Number(n).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); %>
+
+    <main class="fin-pagina">
+        <h1>Movimientos de todas las cajas</h1>
+        <p class="mc-sub">Filtra por caja, fecha, tipo de movimiento o método de pago.</p>
+
+        <% if (error) { %><div class="mc-aviso mc-error"><%= error %></div><% } %>
+
+        <!-- Filtros -->
+        <form class="fin-filtros" method="GET" action="/movimientos">
+            <label>Caja
+                <select name="caja">
+                    <option value="">Todas</option>
+                    <% cajas.forEach(c => { %>
+                        <option value="<%= c.id %>" <%= filtros.caja === c.id ? 'selected' : '' %>><%= c.nombre %></option>
+                    <% }) %>
+                </select>
+            </label>
+            <label>Tipo
+                <select name="tipo">
+                    <option value="">Todos</option>
+                    <% tipos.forEach(t => { %>
+                        <option value="<%= t.id %>" <%= filtros.tipo === t.id ? 'selected' : '' %>><%= t.nombre %></option>
+                    <% }) %>
+                </select>
+            </label>
+            <label>Método
+                <select name="metodo">
+                    <option value="">Todos</option>
+                    <% metodos.forEach(m => { %>
+                        <option value="<%= m.id %>" <%= filtros.metodo === m.id ? 'selected' : '' %>><%= m.nombre %></option>
+                    <% }) %>
+                </select>
+            </label>
+            <label>Desde
+                <input type="date" name="desde" value="<%= filtros.desde %>">
+            </label>
+            <label>Hasta
+                <input type="date" name="hasta" value="<%= filtros.hasta %>">
+            </label>
+            <div class="fin-filtros-botones">
+                <button type="submit" class="btn btn-primario">Filtrar</button>
+                <a class="btn" href="/movimientos">Hoy</a>
+                <a class="btn" href="/movimientos?desde=&hasta=">Ver todo</a>
+            </div>
+        </form>
+
+        <!-- Totales generales -->
+        <div class="fin-totales">
+            <div class="fin-total">
+                <span>Entradas</span>
+                <strong class="mc-mas"><%= $(total.entradas) %></strong>
+            </div>
+            <div class="fin-total">
+                <span>Salidas</span>
+                <strong class="mc-menos"><%= $(total.salidas) %></strong>
+            </div>
+            <div class="fin-total fin-total-neto">
+                <span>Neto</span>
+                <strong><%= $(total.neto) %></strong>
+            </div>
+            <div class="fin-total">
+                <span>Movimientos</span>
+                <strong><%= total.cantidad %></strong>
+            </div>
+        </div>
+
+        <div class="fin-dos">
+            <div>
+                <h2>Por caja</h2>
+                <div class="mc-tabla-caja">
+                    <table class="mc-tabla">
+                        <thead><tr><th>Caja</th><th class="mc-der">Entradas</th><th class="mc-der">Salidas</th><th class="mc-der">Neto</th></tr></thead>
+                        <tbody>
+                            <% if (porCaja.length === 0) { %>
+                                <tr><td colspan="4">Sin movimientos.</td></tr>
+                            <% } %>
+                            <% porCaja.forEach(f => { %>
+                                <tr>
+                                    <td><%= f.nombre %></td>
+                                    <td class="mc-der"><%= $(f.entradas) %></td>
+                                    <td class="mc-der"><%= $(f.salidas) %></td>
+                                    <td class="mc-der"><strong><%= $(f.neto) %></strong></td>
+                                </tr>
+                            <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div>
+                <h2>Por método de pago</h2>
+                <div class="mc-tabla-caja">
+                    <table class="mc-tabla">
+                        <thead><tr><th>Método</th><th class="mc-der">Entradas</th><th class="mc-der">Salidas</th><th class="mc-der">Neto</th></tr></thead>
+                        <tbody>
+                            <% if (porMetodo.length === 0) { %>
+                                <tr><td colspan="4">Sin movimientos.</td></tr>
+                            <% } %>
+                            <% porMetodo.forEach(f => { %>
+                                <tr>
+                                    <td><%= f.nombre %></td>
+                                    <td class="mc-der"><%= $(f.entradas) %></td>
+                                    <td class="mc-der"><%= $(f.salidas) %></td>
+                                    <td class="mc-der"><strong><%= $(f.neto) %></strong></td>
+                                </tr>
+                            <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detalle -->
+        <h2>Detalle</h2>
+        <% if (total.cantidad > limite) { %>
+            <p class="mc-sub">Se muestran los últimos <%= limite %> de <%= total.cantidad %> movimientos. Los totales de arriba cuentan todos.</p>
+        <% } %>
+
+        <% if (movimientos.length === 0) { %>
+            <p class="mc-sub">No hay movimientos con esos filtros.</p>
+        <% } else { %>
+            <div class="mc-tabla-caja">
+                <table class="mc-tabla">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th><th>Caja</th><th>Cajero</th><th>Tipo</th>
+                            <th>Origen</th><th>Detalle</th><th>Método</th><th class="mc-der">Monto</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% movimientos.forEach(m => { %>
+                            <tr>
+                                <td><%= new Date(m.creado_en).toLocaleString('es-MX', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) %></td>
+                                <td><%= m.caja %></td>
+                                <td><%= m.cajero %></td>
+                                <td><%= m.tipo %></td>
+                                <td>
+                                    <% if (m.pedido_id) { %>
+                                        <a class="folio" href="/pedidos/<%= m.pedido_id %>/ticket">Pedido #<%= m.pedido_id %></a>
+                                    <% } else if (m.reserva_salon_id) { %>
+                                        <a class="folio" href="/reservas/<%= m.reserva_salon_id %>">Reserva #<%= m.reserva_salon_id %></a>
+                                    <% } else if (m.renta_inflable_id) { %>
+                                        <a class="folio" href="/rentas-inflables/<%= m.renta_inflable_id %>/pagos">Renta #<%= m.renta_inflable_id %></a>
+                                    <% } else { %>
+                                        —
+                                    <% } %>
+                                </td>
+                                <td><%= m.descripcion || '' %></td>
+                                <td><%= m.metodo %></td>
+                                <td class="mc-der <%= m.signo > 0 ? 'mc-mas' : 'mc-menos' %>">
+                                    <%= m.signo > 0 ? '+' : '−' %><%= $(m.monto) %>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        <% } %>
+    </main>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Editar paquete</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'panel' }) %>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1><%= paquete.nombre %></h1>
+        <p>Estado: <strong><%= paquete.activo ? 'Activo' : 'Inactivo' %></strong> · Cubre <%= paquete.personas_cubre %> persona(s)</p>
+    </div>
+
+    <% if (error) { %><div class="mc-aviso mc-error"><%= error %></div><% } %>
+    <% if (mensaje) { %><div class="mc-aviso mc-ok"><%= mensaje %></div><% } %>
+
+    <div class="card">
+        <h2>Datos del paquete</h2>
+                <form action="/paquetes/<%= paquete.id %>" method="POST" enctype="multipart/form-data">
+            <div class="grid">
+                <div>
+                    <label for="nombre">Nombre</label>
+                    <input id="nombre" name="nombre" maxlength="100" value="<%= paquete.nombre %>" required>
+                </div>
+                <div>
+                    <label for="descripcion">Descripción (opcional)</label>
+                    <input id="descripcion" name="descripcion" maxlength="255" value="<%= paquete.descripcion || '' %>">
+                </div>
+                <div>
+                    <label for="personas_cubre">Personas que cubre</label>
+                    <input id="personas_cubre" name="personas_cubre" type="number" min="1" max="50" step="1" value="<%= paquete.personas_cubre %>" required>
+                </div>
+            </div>
+                        <div class="campo">
+                <label>Foto</label>
+                <% if (paquete.imagen_url) { %>
+                    <div class="mn-foto mn-foto-edit"><img src="<%= paquete.imagen_url %>" alt="<%= paquete.nombre %>"></div>
+                    <label class="chk">
+                        <input type="checkbox" name="quitar_imagen" value="1">
+                        Quitar la foto actual
+                    </label>
+                    <label for="imagen">Reemplazar por otra foto (opcional)</label>
+                <% } else { %>
+                    <label for="imagen">Subir una foto (opcional)</label>
+                <% } %>
+                <input id="imagen" name="imagen" type="file" accept="image/jpeg,image/png,image/webp">
+                <p class="ayuda">JPG, PNG o WEBP, máximo 3 MB.</p>
+            </div>
+            <button type="submit">Guardar datos</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Contenido del paquete</h2>
+        <p class="ayuda">Estos productos van fijos: al reservar no se pueden quitar ni cambiar.</p>
+
+        <% if (contenido.length === 0) { %>
+            <p class="vacio">Todavía no tiene productos.</p>
+        <% } else { %>
+            <div class="mc-tabla-caja">
+                <table class="mc-tabla">
+                    <thead>
+                        <tr><th>Producto</th><th class="mc-der">Cantidad</th><th class="mc-der">Precio</th><th class="mc-der">Subtotal</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        <% contenido.forEach(function (c) { %>
+                            <tr>
+                                <td>
+                                    <%= c.nombre %>
+                                    <% if (!c.disponible) { %><br><span class="mc-menos">No disponible (inactivo o fuera de vigencia)</span><% } %>
+                                </td>
+                                <td class="mc-der"><%= c.cantidad %></td>
+                                <td class="mc-der">$<%= Number(c.precio).toFixed(2) %></td>
+                                <td class="mc-der">$<%= c.subtotal.toFixed(2) %></td>
+                                <td class="mc-der">
+                                    <form action="/paquetes/<%= paquete.id %>/productos/<%= c.id %>/quitar" method="POST"
+                                          onsubmit="return confirm('¿Quitar este producto del paquete?')">
+                                        <button type="submit" class="btn btn-sm btn-peligro">Quitar</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3" class="mc-der"><strong>Precio del paquete</strong></td>
+                            <td class="mc-der"><strong>$<%= precio.toFixed(2) %></strong></td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        <% } %>
+
+        <h3 style="margin-top:20px">Agregar producto</h3>
+        <% if (categorias.length === 0) { %>
+            <p class="vacio">No hay más productos disponibles para agregar.</p>
+        <% } else { %>
+            <form action="/paquetes/<%= paquete.id %>/productos" method="POST">
+                <div class="grid">
+                    <div>
+                        <label for="producto_id">Producto</label>
+                        <select id="producto_id" name="producto_id" required>
+                            <option value="">Elige un producto</option>
+                            <% categorias.forEach(function (cat) { %>
+                                <optgroup label="<%= cat.nombre %>">
+                                    <% cat.productos.forEach(function (p) { %>
+                                        <option value="<%= p.id %>"><%= p.nombre %> ($<%= Number(p.precio).toFixed(2) %>)</option>
+                                    <% }) %>
+                                </optgroup>
+                            <% }) %>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="cantidad">Cantidad en el paquete</label>
+                        <input id="cantidad" name="cantidad" type="number" min="1" max="20" step="1" value="1" required>
+                    </div>
+                </div>
+                <button type="submit">Agregar al paquete</button>
+            </form>
+        <% } %>
+    </div>
+
+    <div class="card">
+        <h2>Disponibilidad</h2>
+        <% if (paquete.activo) { %>
+            <p class="ayuda">Este paquete aparece al reservar. Si lo desactivas, las reservas que ya lo tienen no cambian.</p>
+            <form action="/paquetes/<%= paquete.id %>/estado" method="POST">
+                <input type="hidden" name="activo" value="0">
+                <button type="submit" class="btn btn-peligro">Desactivar paquete</button>
+            </form>
+        <% } else { %>
+            <p class="ayuda">Este paquete no aparece al reservar. Actívalo cuando ya tenga todos sus productos.</p>
+            <form action="/paquetes/<%= paquete.id %>/estado" method="POST">
+                <input type="hidden" name="activo" value="1">
+                <button type="submit">Activar paquete</button>
+            </form>
+        <% } %>
+    </div>
+
+    <div class="mc-botones">
+        <a class="btn" href="/paquetes">Volver a paquetes</a>
+    </div>
+</div>
+</body>
+</html>

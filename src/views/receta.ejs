@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ingredientes de <%= producto.nombre %></title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <%- include('partials/nav', { activo: 'productos' }) %>
+<div class="wrap">
+    <a class="volver" href="/productos">← Volver a productos</a>
+    <div class="pagina-titulo">
+        <h1>Ingredientes: <%= producto.nombre %></h1>
+        <p>Define qué lleva el producto y qué puede personalizar el cliente.</p>
+<div class="wrap">
+    <header>
+        <h1>Ingredientes: <%= producto.nombre %></h1>
+        <div><a href="/productos">← Productos</a> &nbsp;·&nbsp; <a href="/ingredientes">Catálogo de ingredientes</a> &nbsp;·&nbsp; <a href="/logout">Cerrar sesión</a></div>
+    </header>
+
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+
+    <div class="card">
+        <h2>Agregar ingrediente</h2>
+        <p class="ayuda">
+            <strong>Fijo:</strong> siempre lleva y no se puede quitar.
+            <strong>Quitable:</strong> viene incluido pero el cliente puede pedirlo sin él.
+            <strong>Extra:</strong> no viene, el cliente puede agregarlo y se cobra su precio extra.
+        </p>
+        <% if (disponibles.length === 0) { %>
+            <p class="vacio">No hay más ingredientes disponibles. Crea más en el <a href="/ingredientes">catálogo de ingredientes</a>.</p>
+        <% } else { %>
+        <form class="grid" action="/productos/<%= producto.id %>/ingredientes" method="POST">
+            <div>
+                <label for="ingrediente_id">Ingrediente</label>
+                <select id="ingrediente_id" name="ingrediente_id" required>
+                    <% disponibles.forEach(function(i) { %>
+                        <option value="<%= i.id %>"><%= i.nombre %></option>
+                    <% }) %>
+                </select>
+            </div>
+            <div>
+                <label for="tipo">Tipo</label>
+                <select id="tipo" name="tipo" required>
+                    <option value="fijo">Fijo</option>
+                    <option value="quitable">Quitable</option>
+                    <option value="extra">Extra</option>
+                </select>
+            </div>
+            <div><button type="submit">Agregar</button></div>
+        </form>
+        <% } %>
+    </div>
+
+    <div class="card">
+        <h2>Lleva</h2>
+        <% if (asignados.length === 0) { %>
+            <p class="vacio">Este producto todavía no tiene ingredientes.</p>
+        <% } else { %>
+        <div class="tabla">
+        <table>
+            <thead><tr><th>Ingrediente</th><th>Tipo</th><th>Precio extra</th><th></th></tr></thead>
+            <tbody>
+                <% asignados.forEach(function(i) { %>
+                    <tr>
+                        <td><%= i.nombre %></td>
+                        <td>
+                            <% if (i.es_fijo) { %>Fijo
+                            <% } else if (i.incluido_por_defecto) { %>Quitable
+                            <% } else { %>Extra<% } %>
+                        </td>
+                        <td>
+                            <!-- El precio extra solo se cobra cuando el ingrediente es un extra -->
+                            <%= (!i.es_fijo && !i.incluido_por_defecto) ? '$' + Number(i.precio_extra).toFixed(2) : '—' %>
+                        </td>
+                        <td>
+                            <form action="/productos/<%= producto.id %>/ingredientes/<%= i.id %>/quitar" method="POST" style="margin:0">
+                                <button class="sec" type="submit">Quitar</button>
+                            </form>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+        </div>
+        <% } %>
+    </div>
+</div>
+</body>
+</html>

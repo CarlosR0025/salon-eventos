@@ -1,0 +1,7 @@
+node_modules
+.git
+.env
+src/env/env
+db
+src/public/uploads
+src/contratos

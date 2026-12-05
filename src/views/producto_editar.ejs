@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Editar producto</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'productos' }) %>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Editar: <%= producto.nombre %></h1>
+        <p>Cambia sus datos, su foto y si es de temporada.</p>
+    </div>
+
+    <p><a href="/productos">← Volver a productos</a></p>
+
+    <% if (mensaje) { %><div class="ok"><%= mensaje %></div><% } %>
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+
+    <div class="card">
+        <form action="/productos/<%= producto.id %>/editar" method="POST" enctype="multipart/form-data">
+            <div class="grid">
+                <div><label for="nombre">Nombre</label><input id="nombre" name="nombre" maxlength="100" value="<%= producto.nombre %>" required></div>
+                <div>
+                    <label for="categoria_id">Categoría</label>
+                    <select id="categoria_id" name="categoria_id" required>
+                        <% categorias.forEach(function (c) { %>
+                            <option value="<%= c.id %>" <%= c.id === producto.categoria_id ? 'selected' : '' %>><%= c.nombre %></option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div><label for="precio">Precio</label><input id="precio" name="precio" type="number" step="0.01" min="0" value="<%= Number(producto.precio).toFixed(2) %>" required></div>
+            </div>
+
+            <div class="campo">
+                <label for="descripcion">Descripción general (opcional)</label>
+                <input id="descripcion" name="descripcion" maxlength="255" value="<%= producto.descripcion || '' %>">
+            </div>
+
+            <div class="campo">
+                <label>Foto</label>
+                <% if (producto.imagen_url) { %>
+                    <div class="mn-foto mn-foto-edit"><img src="<%= producto.imagen_url %>" alt="<%= producto.nombre %>"></div>
+                    <label class="chk">
+                        <input type="checkbox" name="quitar_imagen" value="1">
+                        Quitar la foto actual
+                    </label>
+                    <label for="imagen">Reemplazar por otra foto (opcional)</label>
+                <% } else { %>
+                    <label for="imagen">Subir una foto (opcional)</label>
+                <% } %>
+                <input id="imagen" name="imagen" type="file" accept="image/jpeg,image/png,image/webp">
+                <p class="ayuda">JPG, PNG o WEBP, máximo 3 MB.</p>
+            </div>
+
+            <label class="chk">
+                <input type="checkbox" id="es_temporada" name="es_temporada" value="1" <%= producto.es_temporada ? 'checked' : '' %>>
+                Es un producto de temporada
+            </label>
+            <div class="grid" id="temporada-box" <%= producto.es_temporada ? '' : 'hidden' %>>
+                <div><label for="vigente_desde">Vigente desde (opcional)</label><input id="vigente_desde" name="vigente_desde" type="date" value="<%= producto.desde || '' %>"></div>
+                <div><label for="vigente_hasta">Vigente hasta</label><input id="vigente_hasta" name="vigente_hasta" type="date" value="<%= producto.hasta || '' %>" <%= producto.es_temporada ? 'required' : '' %>></div>
+            </div>
+
+            <div class="acciones">
+                <button type="submit">Guardar cambios</button>
+                <a class="btn" href="/productos/<%= producto.id %>/ingredientes">Ingredientes</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+(function () {
+    var chk = document.getElementById('es_temporada');
+    var caja = document.getElementById('temporada-box');
+    var hasta = document.getElementById('vigente_hasta');
+    chk.addEventListener('change', function () {
+        caja.hidden = !chk.checked;
+        hasta.required = chk.checked;
+    });
+})();
+</script>
+</body>
+</html>

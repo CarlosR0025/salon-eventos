@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Asignar cajas</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'empleados' }) %>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>aAsignaciones</h1>
+        <p>Define en qué caja trabaja cada cajero cada día..</p>
+    </div>
+
+    <div class="card">
+        <h2>Día de trabajo</h2>
+        <!-- Cambiar la fecha recarga la página con ?fecha=... -->
+        <form class="inline-form" action="/asignaciones" method="GET">
+            <label for="fecha">Fecha</label>
+            <input id="fecha" name="fecha" type="date" value="<%= fecha %>" required>
+            <button type="submit">Ver</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Cajeros para el <%= fecha %></h2>
+
+        <% if (cajeros.length === 0) { %>
+            <p class="vacio">No hay cajeros activos. Crea uno en la pantalla de Empleados.</p>
+        <% } else { %>
+        <div class="tabla">
+        <table>
+            <thead><tr><th>Empleado</th><th>Caja asignada</th></tr></thead>
+            <tbody>
+                <% cajeros.forEach(function(c) { %>
+                    <tr>
+                        <td><%= c.name %></td>
+                        <td>
+                            <!-- Un formulario por empleado: elige caja y guarda -->
+                            <form class="fila" action="/asignaciones" method="POST">
+                                <input type="hidden" name="fecha" value="<%= fecha %>">
+                                <input type="hidden" name="user_id" value="<%= c.id %>">
+                                <select name="caja_id">
+                                    <option value="">Sin asignar</option>
+                                    <% cajas.forEach(function(k) { %>
+                                        <option value="<%= k.id %>" <%= c.caja_id === k.id ? 'selected' : '' %>><%= k.nombre %></option>
+                                    <% }) %>
+                                </select>
+                                <button type="submit">Guardar</button>
+                            </form>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+        </div>
+        <% } %>
+    </div>
+</div>
+</body>
+</html>

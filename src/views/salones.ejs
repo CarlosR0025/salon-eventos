@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Salones</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'salones' }) %>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Salones</h1>
+        <p>Catálogo de salones de fiestas, su capacidad y sus precios.</p>
+    </div>
+
+    <% if (mensaje) { %><div class="ok"><%= mensaje %></div><% } %>
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+
+    <div class="card">
+        <h2>Nuevo salón</h2>
+        <form class="grid" action="/salones" method="POST">
+            <div><label for="nombre">Nombre</label><input id="nombre" name="nombre" placeholder="Ej. Salón Aurora" required></div>
+            <div>
+                <label for="tamano_id">Tamaño</label>
+                <select id="tamano_id" name="tamano_id" required>
+                    <% tamanos.forEach(function(t) { %>
+                        <option value="<%= t.id %>"><%= t.nombre %></option>
+                    <% }) %>
+                </select>
+            </div>
+            <div><label for="capacidad_maxima">Capacidad máxima (personas)</label><input id="capacidad_maxima" name="capacidad_maxima" type="number" min="1" step="1" required></div>
+            <div><label for="precio_base">Precio de renta</label><input id="precio_base" name="precio_base" type="number" min="0" step="0.01" required></div>
+            <div><button type="submit">Crear salón</button></div>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Lista de salones</h2>
+        <% if (salones.length === 0) { %>
+            <p class="vacio">Todavía no hay salones.</p>
+        <% } else { %>
+        <div class="tabla">
+        <table>
+            <thead><tr><th>Salón</th><th>Estado</th><th>Capacidad · Precio de renta</th><th></th></tr></thead>
+            <tbody>
+                <% salones.forEach(function(s) { %>
+                    <tr class="<%= s.estado_id === 3 ? 'off' : '' %>">
+                        <td><strong><%= s.nombre %></strong><br><small><%= s.tamano %></small></td>
+                        <td><%= s.estado %></td>
+                        <td>
+                            <form class="vig-form" action="/salones/<%= s.id %>" method="POST">
+                                <input type="number" name="capacidad_maxima" value="<%= s.capacidad_maxima %>" min="1" step="1" style="width:90px" title="Capacidad máxima" required>
+                                <input type="number" name="precio_base" value="<%= Number(s.precio_base).toFixed(2) %>" min="0" step="0.01" style="width:110px" title="Precio de renta" required>
+                                <button class="sec" type="submit">Guardar</button>
+                            </form>
+                        </td>
+                        <td>
+                            <form action="/salones/<%= s.id %>/estado" method="POST" style="margin:0">
+                                <button class="sec" type="submit"><%= s.estado_id === 3 ? 'Reactivar' : 'Dar de baja' %></button>
+                            </form>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+        </div>
+        <% } %>
+    </div>
+</div>
+</body>
+</html>

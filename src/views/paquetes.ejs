@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Paquetes de comida</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'panel' }) %>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Paquetes de comida</h1>
+        <p>Paquetes para los salones con alimentos. Su precio es la suma de sus productos y no se modifica al reservar.</p>
+    </div>
+
+    <% if (error) { %><div class="mc-aviso mc-error"><%= error %></div><% } %>
+    <% if (mensaje) { %><div class="mc-aviso mc-ok"><%= mensaje %></div><% } %>
+
+    <div class="card">
+        <h2>Nuevo paquete</h2>
+                <form action="/paquetes" method="POST" enctype="multipart/form-data">
+            <div class="grid">
+                <div>
+                    <label for="nombre">Nombre</label>
+                    <input id="nombre" name="nombre" maxlength="100" placeholder="Ej: Paquete hamburguesa" required>
+                </div>
+                <div>
+                    <label for="descripcion">Descripción (opcional)</label>
+                    <input id="descripcion" name="descripcion" maxlength="255" placeholder="Ej: Hamburguesa clásica con papas">
+                </div>
+                <div>
+                    <label for="personas_cubre">Personas que cubre</label>
+                    <input id="personas_cubre" name="personas_cubre" type="number" min="1" max="50" step="1" value="1" required>
+                </div>
+            </div>
+                        <div class="campo">
+                <label for="imagen">Foto (opcional)</label>
+                <input id="imagen" name="imagen" type="file" accept="image/jpeg,image/png,image/webp">
+            </div>
+            <p class="ayuda">Un paquete individual cubre 1 persona; uno familiar, las que alcance (por ejemplo 4). Foto en JPG, PNG o WEBP, máximo 3 MB.</p>
+            <button type="submit">Crear paquete y agregar productos</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Paquetes</h2>
+        <% if (paquetes.length === 0) { %>
+            <p class="vacio">Todavía no hay paquetes.</p>
+        <% } else { %>
+            <div class="mc-tabla-caja">
+                <table class="mc-tabla">
+                    <thead>
+                        <tr><th>Paquete</th><th>Contenido</th><th class="mc-der">Personas</th><th class="mc-der">Precio</th><th>Estado</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        <% paquetes.forEach(function (p) { %>
+                            <tr>
+                                <td>
+                                                                        <% if (p.imagen_url) { %><img class="paq-mini" src="<%= p.imagen_url %>" alt="<%= p.nombre %>"><% } %>
+                                    <strong><%= p.nombre %></strong>
+                                    <% if (p.descripcion) { %><br><span class="ayuda"><%= p.descripcion %></span><% } %>
+                                </td>
+                                <td>
+                                    <%= p.contenido || 'Sin productos todavía' %>
+                                    <% if (Number(p.no_disponibles) > 0) { %><br><span class="mc-menos">Incluye un producto no disponible</span><% } %>
+                                </td>
+                                <td class="mc-der"><%= p.personas_cubre %></td>
+                                <td class="mc-der">$<%= p.precio.toFixed(2) %></td>
+                                <td><%= p.activo ? 'Activo' : 'Inactivo' %></td>
+                                <td class="mc-der"><a class="btn btn-sm" href="/paquetes/<%= p.id %>">Editar</a></td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        <% } %>
+    </div>
+
+    <div class="mc-botones">
+        <a class="btn" href="/panel">Volver al panel</a>
+    </div>
+</div>
+</body>
+</html>

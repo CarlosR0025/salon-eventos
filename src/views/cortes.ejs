@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cortes de caja</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'panel' }) %>
+<%
+    var fmt = { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' };
+    var dinero = function (n) { return '$' + Number(n).toFixed(2); };
+%>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Cortes de caja</h1>
+        <p>Historial de las sesiones de caja y su diferencia contra el efectivo contado.</p>
+    </div>
+
+    <div class="card">
+        <% if (cortes.length === 0) { %>
+            <p class="vacio">Todavía no hay sesiones de caja.</p>
+        <% } else { %>
+        <div class="tabla">
+        <table>
+            <thead>
+                <tr><th>#</th><th>Caja</th><th>Cajero</th><th>Abierta</th><th>Cerrada</th><th>Esperado</th><th>Contado</th><th>Diferencia</th><th></th></tr>
+            </thead>
+            <tbody>
+                <% cortes.forEach(function(c) {
+                    var cerrada = c.cerrada_en !== null;
+                    var dif = cerrada ? Math.round((Number(c.efectivo_contado) - Number(c.esperado)) * 100) / 100 : null;
+                %>
+                    <tr>
+                        <td><%= c.id %></td>
+                        <td><%= c.caja %></td>
+                        <td><%= c.cajero %></td>
+                        <td><%= new Date(c.abierta_en).toLocaleString('es-MX', fmt) %></td>
+                        <td><%= cerrada ? new Date(c.cerrada_en).toLocaleString('es-MX', fmt) : 'Abierta' %></td>
+                        <td><%= dinero(c.esperado) %></td>
+                        <td><%= cerrada ? dinero(c.efectivo_contado) : '—' %></td>
+                        <td>
+                            <% if (!cerrada) { %>—
+                            <% } else if (dif === 0) { %><span class="badge badge-vigente">Cuadra</span>
+                            <% } else if (dif > 0) { %><span class="badge badge-programado">Sobran <%= dinero(dif) %></span>
+                            <% } else { %><span class="badge badge-vencido">Faltan <%= dinero(Math.abs(dif)) %></span>
+                            <% } %>
+                        </td>
+                        <td><a href="/corte/<%= c.id %>">Ver</a></td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+        </div>
+        <% } %>
+    </div>
+</div>
+</body>
+</html>

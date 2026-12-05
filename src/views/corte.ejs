@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Corte de caja</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'panel' }) %>
+<%
+    var cerrado = corte.s.cerrada_en !== null;
+    var fmt = { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' };
+    var dinero = function (n) { return '$' + Number(n).toFixed(2); };
+%>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1><%= cerrado ? 'Corte de caja' : 'Cerrar caja' %></h1>
+        <p><%= corte.s.caja %> · <%= corte.s.cajero %></p>
+    </div>
+
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+
+    <!-- Datos de la sesión -->
+    <div class="card">
+        <h2>Resumen</h2>
+        <ul class="corte-lista">
+            <li><span>Abierta</span><strong><%= new Date(corte.s.abierta_en).toLocaleString('es-MX', fmt) %></strong></li>
+            <li><span>Cerrada</span><strong><%= cerrado ? new Date(corte.s.cerrada_en).toLocaleString('es-MX', fmt) : 'Aún abierta' %></strong></li>
+            <li><span>Fondo inicial</span><strong><%= dinero(corte.fondo) %></strong></li>
+            <li><span>Ventas totales (todos los métodos)</span><strong><%= dinero(corte.ventas) %></strong></li>
+        </ul>
+    </div>
+
+    <!-- Movimientos por concepto y método -->
+    <div class="card">
+        <h2>Movimientos</h2>
+        <% if (corte.movimientos.length === 0) { %>
+            <p class="vacio">Todavía no hay movimientos en esta caja.</p>
+        <% } else { %>
+        <div class="tabla">
+        <table>
+            <thead><tr><th>Concepto</th><th>Método</th><th>Cantidad</th><th>Monto</th></tr></thead>
+            <tbody>
+                <% corte.movimientos.forEach(function(m) { %>
+                    <tr>
+                        <td><%= m.tipo %></td>
+                        <td><%= m.metodo %></td>
+                        <td><%= m.cantidad %></td>
+                        <td><%= m.signo < 0 ? '−' : '' %><%= dinero(m.total) %></td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+        </div>
+        <% } %>
+    </div>
+
+    <!-- Efectivo en caja -->
+    <div class="card">
+        <h2>Efectivo en caja</h2>
+        <ul class="corte-lista">
+            <li><span>Fondo inicial</span><strong><%= dinero(corte.fondo) %></strong></li>
+            <li><span>Movimientos en efectivo (neto)</span><strong><%= corte.efectivoNeto < 0 ? '−' : '+' %><%= dinero(Math.abs(corte.efectivoNeto)) %></strong></li>
+            <li class="corte-esperado"><span>Efectivo esperado</span><strong><%= dinero(corte.esperado) %></strong></li>
+        </ul>
+
+        <% if (cerrado) { %>
+            <ul class="corte-lista">
+                <li><span>Efectivo contado</span><strong><%= dinero(corte.contado) %></strong></li>
+            </ul>
+            <% if (corte.diferencia === 0) { %>
+                <div class="diff diff-ok">La caja cuadra: no hay diferencia</div>
+            <% } else if (corte.diferencia > 0) { %>
+                <div class="diff diff-sobra">Sobran <%= dinero(corte.diferencia) %></div>
+            <% } else { %>
+                <div class="diff diff-falta">Faltan <%= dinero(Math.abs(corte.diferencia)) %></div>
+            <% } %>
+            <p style="margin-top:14px">
+                <a href="<%= user.role === 'admin' ? '/cortes' : '/panel' %>"><%= user.role === 'admin' ? 'Volver a los cortes' : 'Volver al panel' %></a>
+            </p>
+
+        <% } else if (corte.pendientes > 0) { %>
+            <div class="err">
+                Tienes <%= corte.pendientes %> pedido(s) sin cobrar.
+                <a href="/cobrar">Ir a cobrar</a> (ahí también puedes cancelar pedidos).
+            </div>
+
+        <% } else { %>
+            <form action="/corte" method="POST">
+                <div class="campo">
+                    <label for="contado">Efectivo contado en el cajón</label>
+                    <input id="contado" name="efectivo_contado" type="number" step="0.01" min="0" required placeholder="0.00">
+                    <div id="diff" class="diff" hidden></div>
+                </div>
+                <button type="submit" style="width:100%" onclick="return confirm('¿Cerrar la caja? Ya no podrás tomar pedidos ni cobrar en esta sesión.')">Cerrar caja</button>
+            </form>
+            <script>
+            (function () {
+                var esperado = <%= corte.esperado %>;
+                var input = document.getElementById('contado');
+                var diff = document.getElementById('diff');
+                input.addEventListener('input', function () {
+                    if (input.value === '') { diff.hidden = true; return; }
+                    var d = Math.round((Number(input.value) - esperado) * 100) / 100;
+                    diff.hidden = false;
+                    if (d === 0) { diff.className = 'diff diff-ok'; diff.textContent = 'La caja cuadra'; }
+                    else if (d > 0) { diff.className = 'diff diff-sobra'; diff.textContent = 'Sobran $' + d.toFixed(2); }
+                    else { diff.className = 'diff diff-falta'; diff.textContent = 'Faltan $' + Math.abs(d).toFixed(2); }
+                });
+            })();
+            </script>
+        <% } %>
+    </div>
+</div>
+</body>
+</html>

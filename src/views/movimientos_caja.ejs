@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Movimientos de caja</title>
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <%- include('partials/nav', { activo: 'panel' }) %>
+
+    <main class="mc-pagina">
+        <h1>Movimientos de caja</h1>
+        <p class="mc-sub">Caja: <strong><%= sesion.caja %></strong></p>
+
+        <% if (error) { %><div class="mc-aviso mc-error"><%= error %></div><% } %>
+        <% if (ok) { %><div class="mc-aviso mc-ok"><%= ok %></div><% } %>
+
+        <div class="mc-efectivo">
+            Efectivo en tu caja ahorita
+            <strong>$<%= efectivoEnCaja.toFixed(2) %></strong>
+        </div>
+
+        <form class="mc-form" method="POST" action="/caja/movimientos">
+            <h2>Nuevo movimiento</h2>
+
+            <div class="mc-tipos">
+                <label class="mc-opcion">
+                    <input type="radio" name="tipo" value="salida" checked>
+                    <span>Salida de dinero<small>Préstamo o gasto</small></span>
+                </label>
+                <label class="mc-opcion">
+                    <input type="radio" name="tipo" value="entrada">
+                    <span>Entrada de dinero<small>Ingreso extra</small></span>
+                </label>
+            </div>
+
+            <label>Método de pago
+                <select name="metodo_pago_id" required>
+                    <% metodos.forEach(m => { %>
+                        <option value="<%= m.id %>"><%= m.nombre %></option>
+                    <% }) %>
+                </select>
+            </label>
+
+            <label>Monto
+                <input type="number" name="monto" step="0.01" min="0.01" max="99999.99" required placeholder="0.00">
+            </label>
+
+            <label>Motivo
+                <input type="text" name="descripcion" minlength="3" maxlength="150" required
+                       placeholder="Ej: compra de hielo, préstamo a caja de Inflables">
+            </label>
+
+            <div class="mc-botones">
+                <button type="submit" class="btn btn-primario">Registrar movimiento</button>
+                <a class="btn" href="/panel">Volver al panel</a>
+            </div>
+        </form>
+
+        <h2>Movimientos de este turno</h2>
+        <% if (movimientos.length === 0) { %>
+            <p class="mc-sub">Todavía no has registrado ninguno.</p>
+        <% } else { %>
+            <div class="mc-tabla-caja">
+                <table class="mc-tabla">
+                    <thead>
+                        <tr><th>Hora</th><th>Tipo</th><th>Motivo</th><th>Método</th><th class="mc-der">Monto</th></tr>
+                    </thead>
+                    <tbody>
+                        <% movimientos.forEach(m => { %>
+                            <tr>
+                                <td><%= new Date(m.creado_en).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) %></td>
+                                <td><%= m.tipo %></td>
+                                <td><%= m.descripcion %></td>
+                                <td><%= m.metodo %></td>
+                                <td class="mc-der <%= m.signo > 0 ? 'mc-mas' : 'mc-menos' %>">
+                                    <%= m.signo > 0 ? '+' : '−' %>$<%= Number(m.monto).toFixed(2) %>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        <% } %>
+    </main>
+</body>
+</html>

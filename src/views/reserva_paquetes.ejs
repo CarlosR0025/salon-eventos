@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Paquetes de comida</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'reservas' }) %>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Paquetes de comida</h1>
+        <p>Reserva #<%= reserva.id %> · <%= reserva.salon %> · <%= reserva.cliente %> · <%= reserva.fecha.split('-').reverse().join('/') %></p>
+    </div>
+
+    <% if (error) { %><div class="mc-aviso mc-error"><%= error %></div><% } %>
+    <% if (mensaje) { %><div class="mc-aviso mc-ok"><%= mensaje %></div><% } %>
+
+    <div class="paq-contador" id="contador">
+        <span>Personas cubiertas</span>
+        <strong id="contador-texto">Cubres <%= cubiertas %> de <%= reserva.num_personas %> personas</strong>
+    </div>
+
+    <% if (!reserva.con_alimentos) { %>
+        <div class="card"><p class="vacio">Esta reserva no incluye alimentos.</p></div>
+
+    <% } else if (!editable) { %>
+        <div class="card"><p class="vacio">Ya no se pueden agregar paquetes: la reserva no está activa o el evento ya pasó.</p></div>
+
+    <% } else if (paquetes.length === 0) { %>
+        <div class="card"><p class="vacio">No hay paquetes disponibles. El administrador debe crearlos y activarlos en "Paquetes de comida".</p></div>
+
+    <% } else { %>
+        <form action="/reservas/<%= reserva.id %>/paquetes" method="POST">
+            <div class="card">
+                <h2>Elige cuántos paquetes</h2>
+                <p class="ayuda">Los paquetes no se pueden modificar. Elige la cantidad según las personas del evento.</p>
+
+                <div class="paq-rejilla">
+                    <% paquetes.forEach(function (p) { %>
+                        <div class="paq-card">
+                                                        <% if (p.imagen_url) { %><div class="paq-foto"><img src="<%= p.imagen_url %>" alt="<%= p.nombre %>" loading="lazy"></div><% } %>
+                            <h3><%= p.nombre %></h3>
+                            <% if (p.descripcion) { %><span class="ayuda"><%= p.descripcion %></span><% } %>
+
+                            <ul class="paq-lista">
+                                <% p.productos.forEach(function (prod) { %>
+                                    <li>
+                                        <%= prod.cantidad %> × <%= prod.nombre %>
+                                        <% if (prod.ingredientes.length > 0) { %>
+                                            <small>Contiene: <%= prod.ingredientes.join(', ') %></small>
+                                        <% } %>
+                                    </li>
+                                <% }) %>
+                            </ul>
+
+                            <div class="paq-meta">
+                                <span>Cubre <%= p.personas_cubre %> persona<%= p.personas_cubre === 1 ? '' : 's' %></span>
+                                <span class="paq-precio">$<%= p.precio.toFixed(2) %></span>
+                            </div>
+
+                            <label for="paq_<%= p.id %>">Cantidad</label>
+                            <input class="paq-cant" id="paq_<%= p.id %>" name="paq_<%= p.id %>"
+                                   type="number" min="0" max="<%= reserva.num_personas %>" step="1" value="0"
+                                   data-personas="<%= p.personas_cubre %>">
+                        </div>
+                    <% }) %>
+                </div>
+
+                <button type="submit" id="boton" style="width:100%">Agregar paquetes a la reserva</button>
+            </div>
+        </form>
+    <% } %>
+
+    <div class="card">
+        <h2>Paquetes de esta reserva</h2>
+        <% if (elegidos.length === 0) { %>
+            <p class="vacio">Todavía no se ha elegido ningún paquete.</p>
+        <% } else { %>
+            <div class="mc-tabla-caja">
+                <table class="mc-tabla">
+                    <thead>
+                        <tr><th>Paquete</th><th class="mc-der">Cantidad</th><th class="mc-der">Cubre</th><th class="mc-der">Subtotal</th><th>Estado</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        <% elegidos.forEach(function (e) { %>
+                            <tr style="<%= e.cancelado ? 'opacity:.5' : '' %>">
+                                <td><%= e.nombre %></td>
+                                <td class="mc-der"><%= e.cantidad %></td>
+                                <td class="mc-der"><%= e.cantidad * e.personas_cubre %></td>
+                                <td class="mc-der">$<%= e.subtotal.toFixed(2) %></td>
+                                <td><%= e.estado %></td>
+                                <td class="mc-der">
+                                    <% if (e.puedeQuitar) { %>
+                                        <form action="/reservas/<%= reserva.id %>/paquetes/<%= e.id %>/quitar" method="POST"
+                                              onsubmit="return confirm('¿Quitar este paquete de la reserva?')">
+                                            <button type="submit" class="btn btn-sm btn-peligro">Quitar</button>
+                                        </form>
+                                    <% } %>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3" class="mc-der"><strong>Total en paquetes</strong></td>
+                            <td class="mc-der"><strong>$<%= totalPaquetes.toFixed(2) %></strong></td>
+                            <td colspan="2"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        <% } %>
+    </div>
+
+    <div class="mc-botones">
+        <a class="btn" href="/reservas/<%= reserva.id %>">Volver a la reserva</a>
+        <a class="btn" href="/reservas/<%= reserva.id %>/pagos">Ir a pagos</a>
+    </div>
+</div>
+
+<script>
+(function () {
+    var total = <%= reserva.num_personas %>;
+    var yaCubiertas = <%= cubiertas %>;
+    var inputs = document.querySelectorAll('.paq-cant');
+    var caja = document.getElementById('contador');
+    var texto = document.getElementById('contador-texto');
+    var boton = document.getElementById('boton');
+
+    function actualizar() {
+        var nuevas = 0;
+        inputs.forEach(function (i) {
+            nuevas += (parseInt(i.value, 10) || 0) * Number(i.dataset.personas);
+        });
+        var cubres = yaCubiertas + nuevas;
+
+        caja.classList.remove('paq-pasa', 'paq-completo');
+        if (cubres > total) {
+            texto.textContent = 'Cubrirías ' + cubres + ' de ' + total + ' personas: te pasas por ' + (cubres - total);
+            caja.classList.add('paq-pasa');
+        } else if (cubres === total) {
+            texto.textContent = 'Cubres ' + cubres + ' de ' + total + ' personas';
+            caja.classList.add('paq-completo');
+        } else {
+            texto.textContent = 'Cubres ' + cubres + ' de ' + total + ' personas (faltan ' + (total - cubres) + ')';
+        }
+        if (boton) boton.disabled = cubres > total || nuevas === 0;
+    }
+
+    inputs.forEach(function (i) { i.addEventListener('input', actualizar); });
+    actualizar();
+})();
+</script>
+</body>
+</html>

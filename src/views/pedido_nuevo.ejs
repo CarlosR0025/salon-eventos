@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nuevo pedido</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'pedidos' }) %>
+<%
+    var dinero = function (n) { return '$' + Number(n).toFixed(2); };
+%>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Nuevo pedido</h1>
+        <p>Toma el pedido del cliente y envíalo a cocina.</p>
+    </div>
+
+    <% if (ok) { %>
+        <div class="ok">
+            Pedido #<%= ok %> registrado.
+            <a href="/pedidos/<%= ok %>/ticket" target="_blank" style="font-weight:600">Ver ticket (PDF)</a>
+            <% if (mesaOk) { %>
+                · <a href="/mesas/<%= mesaOk %>/cuenta/ticket" target="_blank" style="font-weight:600">Ver cuenta de la mesa (PDF)</a>
+            <% } %>
+        </div>
+    <% } %>
+
+    <!-- Aquí se muestran los avisos de error (no lo borres) -->
+    <div id="aviso" class="err" hidden></div>
+
+    <div class="pos">
+        <!-- Menú -->
+        <section class="card mn-pos">
+            <h2>Menú</h2>
+            <% if (secciones.length === 0) { %>
+                <p class="vacio">No hay productos disponibles.</p>
+            <% } else { %>
+                <div class="mn-barra">
+                    <div class="mn-tabs" id="tabs">
+                        <button type="button" class="mn-tab activo" data-filtro="todas">Todo</button>
+                        <% secciones.forEach(function (s) { %>
+                            <button type="button" class="mn-tab" data-filtro="<%= s.id %>"><%= s.nombre %></button>
+                        <% }) %>
+                    </div>
+                    <input type="search" id="buscar" class="mn-buscar" placeholder="Buscar producto…" autocomplete="off">
+                </div>
+
+                <% secciones.forEach(function (s) { %>
+                    <section class="mn-seccion" data-seccion="<%= s.id %>">
+                        <h3 class="mn-titulo"><%= s.nombre %></h3>
+                        <div class="mn-rejilla">
+                            <% s.productos.forEach(function (p) { %>
+                                <article class="mn-card mn-venta" data-id="<%= p.id %>" tabindex="0" role="button"
+                                         aria-label="Agregar <%= p.nombre %>"
+                                         data-nombre="<%= (p.nombre + ' ' + p.categoria + ' ' + p.descripcion).toLowerCase() %>">
+                                    <div class="mn-foto">
+                                        <% if (p.imagen_url) { %>
+                                            <img src="<%= p.imagen_url %>" alt="<%= p.nombre %>" loading="lazy">
+                                        <% } else { %>
+                                            <span>Sin imagen</span>
+                                        <% } %>
+                                    </div>
+                                    <div class="mn-cuerpo">
+                                        <div class="mn-cab">
+                                            <h4><%= p.nombre %></h4>
+                                            <span class="mn-precio"><%= dinero(p.precio) %></span>
+                                        </div>
+                                        <% if (p.descripcion) { %><p class="mn-desc"><%= p.descripcion %></p><% } %>
+
+                                        <div class="mn-tokens">
+                                            <% if (p.fijos.length) { %>
+                                                <div><strong>Fijos:</strong> <%= p.fijos.map(function (i) { return i.nombre; }).join(', ') %></div>
+                                            <% } %>
+                                            <% if (p.quitables.length) { %>
+                                                <div><strong>Quitables:</strong> <%= p.quitables.map(function (i) { return i.nombre; }).join(', ') %></div>
+                                            <% } %>
+                                            <% if (p.extras.length) { %>
+                                                <div><strong>Extras:</strong>
+                                                    <%= p.extras.map(function (i) { return i.nombre + ' (+' + dinero(i.precio_extra) + ')'; }).join(', ') %>
+                                                </div>
+                                            <% } %>
+                                        </div>
+                                        <span class="mn-agregar">Agregar</span>
+                                    </div>
+                                </article>
+                            <% }) %>
+                        </div>
+                    </section>
+                <% }) %>
+                <p class="vacio" id="sin-resultados" hidden>No se encontró ningún producto.</p>
+            <% } %>
+        </section>
+
+        <!-- Carrito -->
+        <aside class="card carrito-box">
+            <h2>Pedido</h2>
+            <div id="carrito"></div>
+            <div class="total">Total <strong id="total">$0.00</strong></div>
+
+            <div class="campo">
+                <label for="tipo">Tipo de pedido</label>
+                <select id="tipo">
+                    <% tipos.forEach(function(t) { %>
+                        <option value="<%= t.id %>" data-nombre="<%= t.nombre %>"><%= t.nombre %></option>
+                    <% }) %>
+                </select>
+            </div>
+
+            <div class="campo" id="mesa-box">
+                <label for="mesa">Mesa</label>
+                <select id="mesa">
+                    <% mesas.forEach(function(m) { %>
+                        <option value="<%= m.id %>">Mesa <%= m.numero %></option>
+                    <% }) %>
+                </select>
+                <div id="cuenta-mesa" class="aviso-cuenta" hidden></div>
+            </div>
+
+            <div class="campo">
+                <label for="cliente">Nombre del cliente</label>
+                <input id="cliente" maxlength="100" autocomplete="off">
+            </div>
+
+            <button type="button" id="confirmar" style="width:100%">Confirmar pedido</button>
+        </aside>
+    </div>
+
+    <!-- Ventana para personalizar un producto -->
+    <dialog id="dlg">
+        <img id="dlg-foto" class="mn-dlg-foto" alt="" hidden>
+        <h2 id="dlg-titulo"></h2>
+        <p id="dlg-desc" class="mn-dlg-desc" hidden></p>
+        <p id="dlg-fijos" class="ayuda"></p>
+        <div id="dlg-quitables"></div>
+        <div id="dlg-extras"></div>
+        <div class="campo">
+            <label for="dlg-cant">Cantidad</label>
+            <input id="dlg-cant" type="number" min="1" max="50" value="1">
+        </div>
+        <div class="acciones">
+            <button type="button" class="sec" id="dlg-cancelar">Cancelar</button>
+            <button type="button" id="dlg-agregar">Agregar al pedido</button>
+        </div>
+    </dialog>
+</div>
+
+<!-- Datos del menú para el JavaScript -->
+<script id="menu-data" type="application/json"><%- productosJson %></script>
+
+<script>
+(function () {
+    var productos = JSON.parse(document.getElementById('menu-data').textContent);
+    var porId = {};
+    productos.forEach(function (p) { porId[p.id] = p; });
+
+    var carrito = [];   // productos que lleva el pedido
+    var actual = null;  // producto que se está personalizando
+    var dlg = document.getElementById('dlg');
+    var aviso = document.getElementById('aviso');
+    var tipo = document.getElementById('tipo');
+
+    function money(n) { return '$' + Number(n).toFixed(2); }
+
+    // Crea un elemento con texto (textContent evita inyectar HTML)
+    function el(tag, texto, clase) {
+        var e = document.createElement(tag);
+        if (texto) e.textContent = texto;
+        if (clase) e.className = clase;
+        return e;
+    }
+
+    function mostrarAviso(texto) {
+        aviso.textContent = texto;
+        aviso.hidden = false;
+        window.scrollTo(0, 0);
+    }
+
+    // ===== Botones de sección y buscador del menú =====
+    var tabs = document.querySelectorAll('.mn-tab');
+    var secciones = document.querySelectorAll('.mn-seccion');
+    var buscar = document.getElementById('buscar');
+    var sinResultados = document.getElementById('sin-resultados');
+    var filtro = 'todas';
+
+    function filtrarMenu() {
+        var txt = buscar ? buscar.value.trim().toLowerCase() : '';
+        var hayAlgo = false;
+        secciones.forEach(function (s) {
+            var visibles = 0;
+            s.querySelectorAll('.mn-card').forEach(function (c) {
+                var ok = !txt || c.dataset.nombre.indexOf(txt) !== -1;
+                c.hidden = !ok;
+                if (ok) visibles++;
+            });
+            var coincide = filtro === 'todas' || s.dataset.seccion === filtro;
+            s.hidden = !coincide || visibles === 0;
+            if (!s.hidden) hayAlgo = true;
+        });
+        if (sinResultados) sinResultados.hidden = hayAlgo;
+    }
+
+    tabs.forEach(function (t) {
+        t.addEventListener('click', function () {
+            filtro = t.dataset.filtro;
+            tabs.forEach(function (x) { x.classList.toggle('activo', x === t); });
+            filtrarMenu();
+        });
+    });
+    if (buscar) buscar.addEventListener('input', filtrarMenu);
+
+    // ===== Cuenta de la mesa =====
+    var mesaSel = document.getElementById('mesa');
+    var cuentaBox = document.getElementById('cuenta-mesa');
+    var clienteInput = document.getElementById('cliente');
+    var autoNombre = '';  // nombre que se rellenó solo (para no borrar lo que escriba el cajero)
+    var consulta = 0;     // número de consulta, para ignorar respuestas viejas
+
+    // Quita el nombre autorrellenado si el cajero no lo cambió
+    function limpiarNombreAuto() {
+        if (autoNombre && clienteInput.value === autoNombre) clienteInput.value = '';
+        autoNombre = '';
+    }
+
+    // Pregunta al servidor si la mesa elegida ya tiene pedidos en esta caja
+    async function consultarCuenta() {
+        var nombreTipo = tipo.options[tipo.selectedIndex].dataset.nombre;
+        cuentaBox.hidden = true;
+        if (nombreTipo !== 'Local' || !mesaSel.value) { limpiarNombreAuto(); return; }
+
+        var esta = ++consulta;
+        try {
+            var resp = await fetch('/mesas/' + mesaSel.value + '/cuenta');
+            var datos = await resp.json();
+            if (esta !== consulta || !resp.ok) return;   // llegó tarde o hubo error
+            if (!datos.pedidos.length) { limpiarNombreAuto(); return; }
+
+            // Aviso: esta mesa ya tiene cuenta abierta
+            var ids = datos.pedidos.map(function (p) { return '#' + p.id; });
+            cuentaBox.textContent = '';
+            cuentaBox.appendChild(el('strong', 'Esta mesa ya tiene cuenta abierta'));
+            cuentaBox.appendChild(el('div', 'Pedidos ' + ids.join(', ') + ' · Total ' + money(datos.total)));
+            cuentaBox.appendChild(el('div', 'Este pedido se sumará a esa cuenta.'));
+            var a = el('a', 'Ver cuenta (PDF)');
+            a.href = '/mesas/' + mesaSel.value + '/cuenta/ticket';
+            a.target = '_blank';
+            cuentaBox.appendChild(a);
+            cuentaBox.hidden = false;
+
+            // Rellena el nombre del cliente si está vacío (se puede cambiar)
+            var nombre = datos.pedidos[0].cliente;
+            if (clienteInput.value.trim() === '' || clienteInput.value === autoNombre) {
+                clienteInput.value = nombre;
+                autoNombre = nombre;
+            }
+        } catch (e) {
+            /* si falla la consulta, el pedido se puede tomar igual */
+        }
+    }
+
+    // La mesa solo se pide si el pedido es "Local"
+    function ajustarMesa() {
+        var nombre = tipo.options[tipo.selectedIndex].dataset.nombre;
+        document.getElementById('mesa-box').hidden = (nombre !== 'Local');
+        consultarCuenta();
+    }
+    tipo.addEventListener('change', ajustarMesa);
+    mesaSel.addEventListener('change', consultarCuenta);
+    ajustarMesa();
+
+    // ===== Ventana de personalización =====
+    function abrir(p) {
+        actual = p;
+        document.getElementById('dlg-titulo').textContent = p.nombre + ' · ' + money(p.precio);
+        document.getElementById('dlg-cant').value = 1;
+
+        var foto = document.getElementById('dlg-foto');
+        if (p.imagen_url) {
+            foto.src = p.imagen_url; foto.alt = p.nombre; foto.hidden = false;
+        } else {
+            foto.hidden = true; foto.removeAttribute('src');
+        }
+        var desc = document.getElementById('dlg-desc');
+        desc.textContent = p.descripcion || '';
+        desc.hidden = !p.descripcion;
+
+        document.getElementById('dlg-fijos').textContent = p.fijos.length
+            ? 'Incluye siempre: ' + p.fijos.map(function (i) { return i.nombre; }).join(', ')
+            : '';
+
+        // Quitables: vienen marcados; desmarcar = quitar
+        var qs = document.getElementById('dlg-quitables');
+        qs.innerHTML = '';
+        if (p.quitables.length) qs.appendChild(el('h3', 'Ingredientes (desmarca para quitar)', 'cat'));
+        p.quitables.forEach(function (i) {
+            var fila = el('div', null, 'opcion');
+            var cb = document.createElement('input');
+            cb.type = 'checkbox'; cb.checked = true; cb.id = 'q' + i.id;
+            var lb = el('label', i.nombre); lb.htmlFor = cb.id;
+            fila.appendChild(cb); fila.appendChild(lb); qs.appendChild(fila);
+        });
+
+        // Extras: vienen desmarcados; marcar = agregar (con costo)
+        var xs = document.getElementById('dlg-extras');
+        xs.innerHTML = '';
+        if (p.extras.length) xs.appendChild(el('h3', 'Extras', 'cat'));
+        p.extras.forEach(function (i) {
+            var fila = el('div', null, 'opcion');
+            var cb = document.createElement('input');
+            cb.type = 'checkbox'; cb.id = 'e' + i.id;
+            var lb = el('label', i.nombre + ' (+' + money(i.precio_extra) + ')'); lb.htmlFor = cb.id;
+            fila.appendChild(cb); fila.appendChild(lb); xs.appendChild(fila);
+        });
+
+        dlg.showModal();
+    }
+
+    // Tocar una tarjeta abre la ventana (también con Enter o Espacio)
+    document.querySelectorAll('.mn-venta').forEach(function (c) {
+        c.addEventListener('click', function () { abrir(porId[c.dataset.id]); });
+        c.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(porId[c.dataset.id]); }
+        });
+    });
+    document.getElementById('dlg-cancelar').addEventListener('click', function () { dlg.close(); });
+
+    // Agrega el producto personalizado al carrito
+    document.getElementById('dlg-agregar').addEventListener('click', function () {
+        var cant = parseInt(document.getElementById('dlg-cant').value, 10);
+        if (!(cant >= 1 && cant <= 50)) return;
+
+        var quitar = [], quitarN = [], agregar = [], agregarN = [], extra = 0;
+        actual.quitables.forEach(function (i) {
+            if (!document.getElementById('q' + i.id).checked) { quitar.push(i.id); quitarN.push(i.nombre); }
+        });
+        actual.extras.forEach(function (i) {
+            if (document.getElementById('e' + i.id).checked) {
+                agregar.push(i.id); agregarN.push(i.nombre); extra += Number(i.precio_extra);
+            }
+        });
+
+        carrito.push({
+            producto_id: actual.id, nombre: actual.nombre, precio: actual.precio,
+            cantidad: cant, quitar: quitar, quitarN: quitarN, agregar: agregar, agregarN: agregarN, extra: extra
+        });
+        dlg.close();
+        pintar();
+    });
+
+    // Dibuja el carrito y el total
+    function pintar() {
+        var cont = document.getElementById('carrito');
+        cont.innerHTML = '';
+        var total = 0;
+        if (carrito.length === 0) cont.appendChild(el('p', 'Aún no hay productos.', 'vacio'));
+
+        carrito.forEach(function (it, idx) {
+            var sub = (it.precio + it.extra) * it.cantidad;
+            total += sub;
+
+            var fila = el('div', null, 'linea');
+            var info = el('div');
+            info.appendChild(el('strong', it.cantidad + '× ' + it.nombre));
+            var detalle = [];
+            if (it.quitarN.length) detalle.push('sin ' + it.quitarN.join(', '));
+            if (it.agregarN.length) detalle.push('con ' + it.agregarN.join(', '));
+            if (detalle.length) info.appendChild(el('div', detalle.join(' · '), 'detalle'));
+
+            var der = el('div', null, 'der');
+            der.appendChild(el('span', money(sub)));
+            var x = el('button', 'Quitar', 'sec');
+            x.type = 'button';
+            x.addEventListener('click', function () { carrito.splice(idx, 1); pintar(); });
+            der.appendChild(x);
+
+            fila.appendChild(info); fila.appendChild(der); cont.appendChild(fila);
+        });
+        document.getElementById('total').textContent = money(total);
+    }
+    pintar();
+
+    // Envía el pedido al servidor
+    document.getElementById('confirmar').addEventListener('click', async function () {
+        aviso.hidden = true;
+        var nombre = document.getElementById('cliente').value.trim();
+        if (carrito.length === 0) return mostrarAviso('Agrega al menos un producto');
+        if (!nombre) return mostrarAviso('Escribe el nombre del cliente');
+
+        var btn = this;
+        btn.disabled = true; // evita enviar dos veces el mismo pedido
+
+        try {
+            var resp = await fetch('/pedidos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    tipo_pedido_id: tipo.value,
+                    mesa_id: document.getElementById('mesa').value,
+                    nombre_cliente: nombre,
+                    items: carrito.map(function (it) {
+                        return { producto_id: it.producto_id, cantidad: it.cantidad, quitar: it.quitar, agregar: it.agregar };
+                    })
+                })
+            });
+            var datos = await resp.json();
+            if (datos.ok) {
+                location.href = '/pedidos/nuevo?ok=' + datos.pedidoId + (datos.mesaId ? '&mesa=' + datos.mesaId : '');
+                return;
+            }
+            mostrarAviso(datos.error || 'No se pudo registrar el pedido');
+        } catch (e) {
+            mostrarAviso('No se pudo registrar el pedido. Revisa tu sesión e intenta de nuevo.');
+        }
+        btn.disabled = false;
+    });
+})();
+</script>
+</body>
+</html>

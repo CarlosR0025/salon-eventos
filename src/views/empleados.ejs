@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Empleados</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'empleados' }) %>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Empleados</h1>
+        <p>Crea cuentas del personal y controla quién tiene acceso.</p>
+    </div>
+
+    <div class="card">
+        <h2>Nuevo empleado</h2>
+
+        <!-- Mensajes de éxito o error que manda el controlador -->
+        <% if (mensaje) { %><div class="ok"><%= mensaje %></div><% } %>
+        <% if (error) { %><div class="err"><%= error %></div><% } %>
+
+        <form class="crear" action="/empleados" method="POST">
+            <div><label for="name">Nombre</label><input id="name" name="name" required></div>
+            <div><label for="email">Correo</label><input id="email" name="email" type="email" required></div>
+            <div><label for="password">Contraseña</label><input id="password" name="password" type="password" minlength="6" required></div>
+            <div>
+                <label for="role">Rol</label>
+                <select id="role" name="role" required>
+                    <% roles.forEach(function(r) { %>
+                        <option value="<%= r.nombre %>"><%= r.nombre %></option>
+                    <% }) %>
+                </select>
+            </div>
+            <div><button type="submit">Crear empleado</button></div>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Lista de empleados</h2>
+        <div class="tabla">
+        <table>
+            <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+                <% empleados.forEach(function(e) { %>
+                    <tr class="<%= e.activo ? '' : 'off' %>">
+                        <td><%= e.name %></td>
+                        <td><%= e.email %></td>
+                        <td><%= e.role %></td>
+                        <td><%= e.activo ? 'Activo' : 'Inactivo' %></td>
+                        <td>
+                            <% if (e.id !== user.id) { %>
+                                <form action="/empleados/<%= e.id %>/estado" method="POST" style="margin:0">
+                                    <button class="sec" type="submit"><%= e.activo ? 'Desactivar' : 'Activar' %></button>
+                                </form>
+                            <% } %>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

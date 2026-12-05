@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cancelar reserva #<%= plan.reserva.id %></title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'reservas' }) %>
+<%
+    var fecha = function (s) { return s.split('-').reverse().join('/'); };
+    var dinero = function (n) { return '$' + Number(n).toFixed(2); };
+    var r = plan.reserva;
+%>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Cancelar reserva #<%= r.id %></h1>
+        <p><%= r.salon %> · <%= fecha(r.fecha) %> · <%= r.inicio %> a <%= r.fin %></p>
+    </div>
+
+    <div class="acciones" style="margin:0 0 16px">
+        <a class="btn btn-sm" href="/reservas/<%= r.id %>">← Volver a la reserva</a>
+        <a class="btn btn-sm" href="/reservas">Todas las reservas</a>
+    </div>
+
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+
+    <div class="card">
+        <h2>Reserva</h2>
+        <ul class="corte-lista">
+            <li><span>Cliente</span><strong><%= r.cliente %> · <%= r.telefono %></strong></li>
+            <li><span>Estado</span><strong><%= r.estado %></strong></li>
+            <li><span>Días para el evento</span><strong><%= plan.diasFaltan %></strong></li>
+        </ul>
+    </div>
+
+    <% if (!plan.puede) { %>
+        <div class="card">
+            <p class="vacio" style="margin:0"><%= plan.motivo %></p>
+        </div>
+    <% } else { %>
+
+    <% if (plan.sinReembolso) { %>
+        <div class="err">
+            <strong>Esta cancelación no tiene reembolso.</strong>
+            <ul style="margin:6px 0 0 18px;padding:0">
+                <% plan.razones.forEach(function (x) { %><li><%= x %></li><% }) %>
+            </ul>
+            La reserva se cancela y el dinero pagado se queda en el salón.
+        </div>
+    <% } else { %>
+        <p class="ayuda">
+            Se reembolsa todo lo pagado porque faltan <%= plan.diasMinimos %> días o más para el evento y no hay alimentos en preparación.
+        </p>
+    <% } %>
+
+    <div class="card">
+        <h2>Qué pasará al cancelar</h2>
+        <ul class="corte-lista">
+            <% if (plan.lineasPendientes > 0) { %>
+                <li><span>Comida pendiente (<%= plan.lineasPendientes %> <%= plan.lineasPendientes === 1 ? 'producto' : 'productos' %>): se cancela</span><strong><%= dinero(plan.comidaPendiente) %></strong></li>
+            <% } %>
+            <li><span>Total pagado por el cliente</span><strong><%= dinero(plan.pagado) %></strong></li>
+            <li><span>Se queda en el salón</span><strong><%= dinero(plan.retenido) %></strong></li>
+            <li class="corte-esperado"><span>Reembolso de pagos</span><strong><%= dinero(plan.reembolso) %></strong></li>
+            <% if (plan.garantia) { %>
+                <li><span>Garantía (<%= plan.garantia.retener ? 'se retiene' : 'se devuelve' %>)</span><strong><%= dinero(plan.garantia.monto) %></strong></li>
+            <% } %>
+        </ul>
+
+        <% if (plan.reembolsos.length > 0 || (plan.garantia && !plan.garantia.retener)) { %>
+            <h3 class="cat">Dinero que se devuelve (mismo método de pago)</h3>
+            <div class="tabla">
+            <table>
+                <thead><tr><th>Concepto</th><th>Método</th><th>Monto</th></tr></thead>
+                <tbody>
+                    <% plan.reembolsos.forEach(function (x) { %>
+                        <tr><td>Reembolso de pagos</td><td><%= x.metodo %></td><td><%= dinero(x.monto) %></td></tr>
+                    <% }) %>
+                    <% if (plan.garantia && !plan.garantia.retener) { %>
+                        <tr><td>Garantía</td><td><%= plan.garantia.metodo %></td><td><%= dinero(plan.garantia.monto) %></td></tr>
+                    <% } %>
+                </tbody>
+                <tfoot>
+                    <tr><td colspan="2"><strong>Total a devolver</strong></td><td><strong><%= dinero(plan.totalDevolver) %></strong></td></tr>
+                </tfoot>
+            </table>
+            </div>
+        <% } else { %>
+            <p class="ayuda" style="margin-top:12px">No hay dinero que devolver.</p>
+        <% } %>
+    </div>
+
+    <div class="card">
+        <h2>Confirmar</h2>
+        <% if (plan.mueveDinero && !puedeEjecutar) { %>
+            <p class="vacio" style="margin:0">
+                Hay dinero que devolver y sale de la caja: solo lo puede registrar el cajero de Salón de fiestas con su caja abierta.
+            </p>
+        <% } else { %>
+        <form action="/reservas/<%= r.id %>/cancelar" method="POST">
+            <input type="hidden" name="total_devolver" value="<%= plan.totalDevolver.toFixed(2) %>">
+            <div class="campo">
+                <label for="motivo">Motivo (opcional)</label>
+                <input id="motivo" name="motivo" maxlength="150" placeholder="Ej. El cliente cambió la fecha">
+            </div>
+            <label class="chk"><input type="checkbox" name="confirmar" value="1" required> Entiendo que la cancelación no se puede deshacer</label>
+            <button type="submit" style="width:100%" onclick="return confirm('¿Cancelar la reserva #<%= r.id %>?')">Cancelar la reserva</button>
+        </form>
+        <% } %>
+    </div>
+
+    <% } %>
+</div>
+</body>
+</html>

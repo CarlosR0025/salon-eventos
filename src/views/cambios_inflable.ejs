@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cambios de inflable</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'inflables' }) %>
+<%
+    var fecha = function (s) { return s.split('-').reverse().join('/'); };
+%>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Cambios por baja de inflable</h1>
+        <p>Cuando un inflable se da de baja, a quien lo tenía reservado se le cambia por el que elijas del catálogo, sin costo. Aquí se ve a quién le falta elegir inflable.</p>
+    </div>
+
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+    <% if (mensaje) { %><div class="ok"><%= mensaje %></div><% } %>
+
+    <div class="card">
+        <h2>Pendientes <span class="res-cuenta"><%= pendientes.length %></span></h2>
+        <% if (pendientes.length === 0) { %>
+            <p class="vacio">No hay clientes pendientes.</p>
+        <% } else { %>
+        <div class="tabla">
+        <table>
+            <thead>
+                <tr><th>Reserva</th><th>Fecha</th><th>Cliente</th><th>Qué falta</th><th></th></tr>
+            </thead>
+            <tbody>
+                <% pendientes.forEach(function (c) { %>
+                    <tr>
+                        <td>
+                            <% if (c.reserva_salon_id) { %><a class="folio" href="/reservas/<%= c.reserva_salon_id %>">Salón #<%= c.reserva_salon_id %></a>
+                            <% } else { %><a class="folio" href="/rentas-inflables/<%= c.renta_inflable_id %>/pagos">Renta #<%= c.renta_inflable_id %></a><% } %>
+                        </td>
+                        <td><%= fecha(c.fecha) %></td>
+                        <td><strong><%= c.cliente %></strong><br><small><%= c.telefono %></small></td>
+                        <td>
+                            <% if (c.inflable_nuevo_id) { %>
+                                <span class="res-alerta res-medio">Falta avisar al cliente</span><br>
+                                <%= c.anterior %> → <strong><%= c.nuevo %></strong>
+                            <% } else { %>
+                                <span class="res-alerta res-no">Hay que elegir otro inflable</span><br>
+                                <%= c.anterior %> está dado de baja
+                            <% } %>
+                        </td>
+                        <td>
+                            <% if (c.inflable_nuevo_id) { %>
+                                <form action="/cambios-inflable/<%= c.id %>/avisado" method="POST" style="margin:0">
+                                    <button type="submit">Ya avisé al cliente</button>
+                                </form>
+                            <% } else { %>
+                                <a class="btn btn-sm" href="/cambios-inflable/<%= c.id %>/elegir">Elegir inflable</a>
+                            <% } %>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+        </div>
+        <% } %>
+    </div>
+
+    <div class="card">
+        <h2>Cambios hechos</h2>
+        <% if (hechos.length === 0) { %>
+            <p class="vacio">Todavía no hay cambios hechos.</p>
+        <% } else { %>
+        <div class="tabla">
+        <table>
+            <thead><tr><th>Reserva</th><th>Fecha</th><th>Cliente</th><th>Cambio</th></tr></thead>
+            <tbody>
+                <% hechos.forEach(function (c) { %>
+                    <tr>
+                        <td><%= c.reserva_salon_id ? 'Salón #' + c.reserva_salon_id : 'Renta #' + c.renta_inflable_id %></td>
+                        <td><%= fecha(c.fecha) %></td>
+                        <td><%= c.cliente %></td>
+                        <td><%= c.anterior %> → <%= c.nuevo %> <small>(sin costo)</small></td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+        </div>
+        <% } %>
+    </div>
+
+    <p><a href="/inflables">← Volver a inflables</a></p>
+</div>
+</body>
+</html>

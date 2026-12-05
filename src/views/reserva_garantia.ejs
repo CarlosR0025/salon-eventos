@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Garantía · Reserva #<%= reserva.id %></title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'reservas' }) %>
+<%
+    var fecha = function (s) { return s.split('-').reverse().join('/'); };
+    var dinero = function (n) { return '$' + Number(n).toFixed(2); };
+    var fmt = { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' };
+    var activa = (reserva.estado_reserva_id === 1 || reserva.estado_reserva_id === 2);
+    var claseEstado = { 1: 'badge-programado', 2: 'badge-vigente', 3: 'badge-vencido' };
+%>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Garantía · Reserva #<%= reserva.id %></h1>
+        <p><%= reserva.salon %> · <%= fecha(reserva.fecha) %> · <%= reserva.inicio %> a <%= reserva.fin %></p>
+    </div>
+
+    <p><a href="/reservas/<%= reserva.id %>">← Volver a la reserva</a></p>
+
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+    <% if (mensaje) { %>
+        <div class="ok">
+            <%= mensaje %>.
+            <% if (cambio !== null) { %>Cambio: <strong>$<%= cambio.toFixed(2) %></strong><% } %>
+        </div>
+    <% } %>
+
+    <div class="card">
+        <h2>Cómo funciona</h2>
+        <p class="ayuda" style="margin:0">
+            El cliente deja una cuota de garantía de <strong><%= dinero(cuota) %></strong>. Si el salón se entrega limpio y en buenas
+            condiciones, la cuota se <strong>devuelve</strong> por el mismo método con el que se pagó. Si se entrega en mal estado,
+            el salón se <strong>queda</strong> con la cuota. La decisión se toma cuando el evento ya ocurrió y queda registrada con sus observaciones.
+        </p>
+    </div>
+
+    <div class="card">
+        <h2>Garantía</h2>
+        <ul class="corte-lista">
+            <li><span>Responsable de la renta</span><strong><%= reserva.cliente %> · <%= reserva.telefono %></strong></li>
+            <li><span>Reserva</span><strong><%= reserva.estado %></strong></li>
+        </ul>
+
+        <% if (!garantia) { %>
+            <!-- Todavía no hay garantía -->
+            <% if (!activa) { %>
+                <p class="vacio" style="margin:0">Esta reserva no está activa: no se puede recibir garantía.</p>
+            <% } else if (!puedeCobrar) { %>
+                <p class="vacio" style="margin:0">Aún no hay garantía. La recibe el cajero de Salón de fiestas con su caja abierta.</p>
+            <% } else { %>
+                <form id="form-garantia" action="/reservas/<%= reserva.id %>/garantia" method="POST">
+                    <p>Cuota a recibir: <strong><%= dinero(cuota) %></strong></p>
+                    <div class="grid">
+                        <div>
+                            <label for="metodo_pago_id">Método de pago</label>
+                            <select id="metodo_pago_id" name="metodo_pago_id" required>
+                                <% metodos.forEach(function (m) { %>
+                                    <option value="<%= m.id %>" data-nombre="<%= m.nombre %>"><%= m.nombre %></option>
+                                <% }) %>
+                            </select>
+                        </div>
+                        <div id="recibido-box">
+                            <label for="recibido">Efectivo recibido</label>
+                            <input id="recibido" name="recibido" type="number" step="0.01" min="0" placeholder="0.00">
+                            <small id="cambio" class="cambio"></small>
+                        </div>
+                    </div>
+                    <button type="submit" style="width:100%">Recibir garantía</button>
+                </form>
+                <script>
+                (function () {
+                    var cuota = <%= cuota %>;
+                    var metodo = document.getElementById('metodo_pago_id');
+                    var caja = document.getElementById('recibido-box');
+                    var recibido = document.getElementById('recibido');
+                    var cambio = document.getElementById('cambio');
+
+                    function ajustar() {
+                        var esEfectivo = metodo.options[metodo.selectedIndex].dataset.nombre === 'Efectivo';
+                        caja.hidden = !esEfectivo;
+                        recibido.required = esEfectivo;
+                        if (!esEfectivo) { recibido.value = ''; cambio.textContent = ''; }
+                    }
+                    function calcular() {
+                        if (!recibido.value) { cambio.textContent = ''; return; }
+                        var d = Number(recibido.value) - cuota;
+                        cambio.textContent = d >= 0 ? 'Cambio: $' + d.toFixed(2) : 'Faltan $' + Math.abs(d).toFixed(2);
+                    }
+                    metodo.addEventListener('change', ajustar);
+                    recibido.addEventListener('input', calcular);
+                    ajustar();
+                    document.getElementById('form-garantia').addEventListener('submit', function () {
+                        this.querySelector('button[type="submit"]').disabled = true;
+                    });
+                })();
+                </script>
+            <% } %>
+
+        <% } else { %>
+            <!-- Ya hay garantía -->
+            <ul class="corte-lista">
+                <li><span>Monto</span><strong><%= dinero(garantia.monto) %></strong></li>
+                <li><span>Estado</span><strong><span class="badge <%= claseEstado[garantia.estado_garantia_id] %>"><%= garantia.estado %></span></strong></li>
+                <li><span>Recibida</span><strong><%= new Date(garantia.creada_en).toLocaleString('es-MX', fmt) %></strong></li>
+                <% if (garantia.resuelta_en) { %>
+                    <li><span>Resuelta</span><strong><%= new Date(garantia.resuelta_en).toLocaleString('es-MX', fmt) %></strong></li>
+                <% } %>
+                <% if (garantia.observaciones) { %>
+                    <li><span>Observaciones</span><strong><%= garantia.observaciones %></strong></li>
+                <% } %>
+            </ul>
+
+            <% if (movimientos.length > 0) { %>
+            <div class="tabla">
+            <table>
+                <thead><tr><th>Fecha</th><th>Movimiento</th><th>Método</th><th>Monto</th></tr></thead>
+                <tbody>
+                    <% movimientos.forEach(function (m) { %>
+                        <tr>
+                            <td><%= new Date(m.creado_en).toLocaleString('es-MX', fmt) %></td>
+                            <td><%= m.tipo %></td>
+                            <td><%= m.metodo %></td>
+                            <td><%= m.tipo === 'Garantía recibida' ? '' : '−' %><%= dinero(m.monto) %></td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+            </div>
+            <% } %>
+
+            <% if (garantia.estado_garantia_id === 1) { %>
+                <% if (!esDespues) { %>
+                    <p class="ayuda" style="margin-top:12px">La garantía se podrá resolver cuando el evento haya ocurrido (<%= fecha(reserva.fecha) %>).</p>
+                <% } else { %>
+                    <h3 class="cat">Resolver la garantía</h3>
+                    <form action="/reservas/<%= reserva.id %>/garantia/resolver" method="POST">
+                        <label class="chk"><input type="radio" name="decision" value="devolver" required> Devolver la garantía (el salón se entregó limpio y en buenas condiciones)</label>
+                        <label class="chk"><input type="radio" name="decision" value="retener" required> Retener la garantía (el salón se entregó en mal estado)</label>
+                        <div class="campo">
+                            <label for="observaciones">Observaciones: en qué estado se entregó el salón</label>
+                            <input id="observaciones" name="observaciones" maxlength="255" required placeholder="Ej. Se entregó limpio y sin daños">
+                        </div>
+                        <button type="submit" style="width:100%" onclick="return confirm('Esta decisión ya no se puede cambiar. ¿Continuar?')">Registrar decisión</button>
+                        <% if (!puedeCobrar) { %>
+                            <p class="ayuda">Nota: devolver la garantía solo lo puede registrar el cajero de Salón de fiestas con su caja abierta, porque el dinero sale de su caja.</p>
+                        <% } %>
+                    </form>
+                <% } %>
+            <% } %>
+        <% } %>
+    </div>
+</div>
+</body>
+</html>

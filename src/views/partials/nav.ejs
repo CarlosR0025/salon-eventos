@@ -1,0 +1,40 @@
+<%
+    // Datos que usa la barra: sección activa, rol y nombre del usuario
+    var seccion = locals.activo || '';
+    var rol = locals.user ? locals.user.role : '';
+    var nombre = locals.user ? locals.user.name : '';
+%>
+<nav class="nav">
+    <div class="nav-in">
+        <a class="marca" href="/panel"><span class="marca-punto"></span><span class="txt">Salón de Eventos</span></a>
+
+        <div class="nav-links">
+            <a href="/panel" class="<%= seccion === 'panel' ? 'activo' : '' %>">Panel</a>
+
+            <% if (rol === 'admin') { %>
+                <a href="/empleados" class="<%= seccion === 'empleados' ? 'activo' : '' %>">Empleados</a>
+                <a href="/asignaciones" class="<%= seccion === 'asignaciones' ? 'activo' : '' %>">Cajas</a>
+                <a href="/productos" class="<%= seccion === 'productos' ? 'activo' : '' %>">Productos</a>
+                <a href="/ingredientes" class="<%= seccion === 'ingredientes' ? 'activo' : '' %>">Ingredientes</a>
+            <% } %>
+
+            <% if (rol === 'cajero') { %>
+                <a href="/pedidos/nuevo" class="<%= seccion === 'pedidos' ? 'activo' : '' %>">Nuevo pedido</a>
+            <% } %>
+
+            <% if (rol === 'cocina' || rol === 'admin') { %>
+                <a href="/cocina" class="<%= seccion === 'cocina' ? 'activo' : '' %>">Cocina</a>
+            <% } %>
+
+            <% if (rol === 'limpieza') { %>
+                <a href="/limpieza" class="<%= seccion === 'limpieza' ? 'activo' : '' %>">Limpieza</a>
+            <% } %>
+        </div>
+
+        <div class="nav-user">
+            <div class="avatar"><%= nombre.charAt(0).toUpperCase() %></div>
+            <div class="quien"><%= nombre %><small><%= rol %></small></div>
+            <a class="salir" href="/logout">Salir</a>
+        </div>
+    </div>
+</nav>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Brincolín · Reserva #<%= reserva.id %></title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'reservas' }) %>
+<%
+    var fecha = function (s) { return s.split('-').reverse().join('/'); };
+    var medidas = function (i) {
+        if (!i.largo_m && !i.ancho_m && !i.alto_m) return 'Sin medidas';
+        var n = function (v) { return v ? Number(v) + ' m' : '?'; };
+        return n(i.largo_m) + ' × ' + n(i.ancho_m) + ' × ' + n(i.alto_m);
+    };
+%>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Brincolín · Reserva #<%= reserva.id %></h1>
+        <p><%= reserva.salon %> (<%= reserva.tamano %>) · <%= fecha(reserva.fecha) %> · <%= reserva.inicio %> a <%= reserva.fin %></p>
+    </div>
+
+    <div class="acciones" style="margin:0 0 16px">
+        <a class="btn btn-sm" href="/reservas/<%= reserva.id %>">← Volver a la reserva</a>
+        <a class="btn btn-sm" href="/reservas">Todas las reservas</a>
+    </div>
+
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+    <% if (mensaje) { %><div class="ok"><%= mensaje %></div><% } %>
+
+    <div class="card">
+        <h2>Incluido en la renta</h2>
+        <p class="ayuda" style="margin:0">
+            El salón <%= reserva.tamano.toLowerCase() %> incluye <strong><%= reserva.max %> <%= reserva.max === 1 ? 'brincolín' : 'brincolines' %></strong>
+            sin costo extra, a elección del cliente. Solo aparecen los que están libres el <%= fecha(reserva.fecha) %>.
+            Cliente: <strong><%= reserva.cliente %></strong>.
+        </p>
+    </div>
+
+    <!-- Ya elegidos -->
+    <div class="card">
+        <h2>Elegidos (<%= elegidos.length %> de <%= reserva.max %>)</h2>
+        <% if (elegidos.length === 0) { %>
+            <p class="vacio">Todavía no se eligió ningún brincolín.</p>
+        <% } else { %>
+        <div class="catalogo">
+            <% elegidos.forEach(function (i) { %>
+                <div class="inf-card">
+                    <div class="inf-foto"><% if (i.foto) { %><img src="<%= i.foto %>" alt="<%= i.nombre %>"><% } else { %>Sin imagen<% } %></div>
+                    <div class="inf-info">
+                        <h3><%= i.nombre %></h3>
+                                                <% if (i.estado_id === 3) { %><span class="badge badge-vencido" style="align-self:flex-start">Dado de baja: elige otro</span><% } %>
+                        <span class="inf-medidas"><%= medidas(i) %></span>
+                        <% if (i.descripcion) { %><span class="inf-medidas"><%= i.descripcion %></span><% } %>
+                        <% if (!motivo) { %>
+                            <div class="acciones">
+                                <form action="/reservas/<%= reserva.id %>/brincolin/<%= i.id %>/quitar" method="POST" style="margin:0"
+                                      onsubmit="return confirm('¿Quitar este brincolín de la reserva?')">
+                                    <button class="btn btn-sm btn-peligro" type="submit">Quitar</button>
+                                </form>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+            <% }) %>
+        </div>
+        <% } %>
+    </div>
+
+    <!-- Disponibles para elegir -->
+    <div class="card">
+        <h2>Disponibles el <%= fecha(reserva.fecha) %></h2>
+        <% if (motivo) { %>
+            <p class="vacio" style="margin:0"><%= motivo %></p>
+        <% } else if (quedan === 0) { %>
+            <p class="vacio" style="margin:0">Ya se eligió el máximo de brincolines para este salón. Quita uno si el cliente quiere cambiarlo.</p>
+        <% } else if (disponibles.length === 0) { %>
+            <p class="vacio" style="margin:0">No hay brincolines disponibles para esa fecha.</p>
+        <% } else { %>
+        <div class="catalogo">
+            <% disponibles.forEach(function (i) { %>
+                <div class="inf-card">
+                    <div class="inf-foto"><% if (i.foto) { %><img src="<%= i.foto %>" alt="<%= i.nombre %>"><% } else { %>Sin imagen<% } %></div>
+                    <div class="inf-info">
+                        <h3><%= i.nombre %></h3>
+                        <span class="inf-medidas"><%= medidas(i) %></span>
+                        <% if (i.descripcion) { %><span class="inf-medidas"><%= i.descripcion %></span><% } %>
+                        <div class="acciones">
+                            <form action="/reservas/<%= reserva.id %>/brincolin" method="POST" style="margin:0">
+                                <input type="hidden" name="inflable_id" value="<%= i.id %>">
+                                <button class="btn btn-sm btn-primario" type="submit">Elegir</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            <% }) %>
+        </div>
+        <% } %>
+    </div>
+</div>
+</body>
+</html>

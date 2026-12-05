@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Garantías</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'garantias' }) %>
+<%
+    var fecha = function (s) { return s.split('-').reverse().join('/'); };
+    var dinero = function (n) { return '$' + Number(n).toFixed(2); };
+    var fechaHora = function (d) {
+        return new Date(d).toLocaleString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    };
+    var folio = function (g) { return (g.tipo === 'reserva' ? 'Reserva #' : 'Renta #') + g.id; };
+    var enlace = function (g) { return (g.tipo === 'reserva' ? '/reservas/' : '/rentas-inflables/') + g.id; };
+%>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Garantías</h1>
+        <p>La garantía espera a que termine el evento y a que limpieza revise el salón y los inflables. Cuando limpieza termina, aquí se decide si se devuelve o se retiene.</p>
+    </div>
+
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+    <% if (ok) { %><div class="ok"><%= ok %></div><% } %>
+
+    <div class="card">
+        <h2>Listas para resolver <span class="res-cuenta"><%= habilitadas.length %></span></h2>
+        <% if (habilitadas.length === 0) { %>
+            <p class="vacio">No hay garantías listas. Aparecen aquí cuando limpieza termina su revisión.</p>
+        <% } %>
+        <% habilitadas.forEach(function (g) { %>
+            <div class="gar-item">
+                <div class="gar-cab">
+                    <div>
+                        <a class="folio" href="<%= enlace(g) %>"><%= folio(g) %></a>
+                        <strong><%= g.lugar %></strong>
+                        <small><%= fecha(g.fecha) %><%= g.inicio ? ' · ' + g.inicio + ' a ' + g.fin : '' %> · <%= g.cliente %> (<%= g.telefono %>)</small>
+                    </div>
+                    <span class="gar-monto"><%= dinero(g.monto) %></span>
+                </div>
+
+                <div class="gar-reporte">
+                    <strong>Lo que reportó limpieza</strong>
+                    <% if (g.reportes.length === 0) { %>
+                        <p class="ayuda" style="margin:4px 0 0">Limpieza no tiene nada registrado para este evento.</p>
+                    <% } else { %>
+                        <ul>
+                            <% g.reportes.forEach(function (r) { %>
+                                <li>
+                                    <%= r.recurso %> <small>(<%= r.tipo %>)</small>
+                                    <% if (r.condicion === 2) { %><span class="res-alerta res-no">Con daños</span>
+                                    <% } else if (r.condicion === 1) { %><span class="res-alerta res-si">En buen estado</span>
+                                    <% } else { %><span class="res-alerta res-nada">Sin revisión registrada</span><% } %>
+                                    <% if (r.reporte) { %><br><small><%= r.reporte %></small><% } %>
+                                </li>
+                            <% }) %>
+                        </ul>
+                    <% } %>
+                </div>
+
+                <form action="/garantias/<%= g.tipo %>/<%= g.id %>/resolver" method="POST" class="gar-form">
+                    <div class="gar-opciones">
+                        <label><input type="radio" name="decision" value="devolver" <%= g.con_danos ? '' : 'checked' %> required> Devolver <%= dinero(g.monto) %> al cliente</label>
+                        <label><input type="radio" name="decision" value="retener" <%= g.con_danos ? 'checked' : '' %>> Retener la garantía</label>
+                    </div>
+                    <input name="observaciones" maxlength="255" required minlength="5" value="<%= g.sugerencia %>" placeholder="Estado en que se entregó / motivo">
+                    <button type="submit">Confirmar</button>
+                </form>
+            </div>
+        <% }) %>
+    </div>
+
+    <div class="card">
+        <h2>En espera <span class="res-cuenta"><%= espera.length %></span></h2>
+        <% if (espera.length === 0) { %>
+            <p class="vacio">No hay garantías en espera.</p>
+        <% } else { %>
+        <div class="tabla">
+        <table>
+            <thead><tr><th>Folio</th><th>Evento</th><th>Fecha</th><th>Cliente</th><th>Garantía</th><th>Por qué espera</th></tr></thead>
+            <tbody>
+                <% espera.forEach(function (g) { %>
+                    <tr>
+                        <td><a class="folio" href="<%= enlace(g) %>"><%= folio(g) %></a></td>
+                        <td><%= g.lugar %></td>
+                        <td><%= fecha(g.fecha) %></td>
+                        <td><%= g.cliente %></td>
+                        <td><%= dinero(g.monto) %></td>
+                        <td><span class="res-alerta res-medio"><%= g.motivo %></span></td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+        </div>
+        <% } %>
+    </div>
+
+    <details class="card res-grupo">
+        <summary>
+            <h2>Resueltas recientemente <span class="res-cuenta"><%= resueltas.length %></span></h2>
+            <span class="ayuda">Últimas 15</span>
+        </summary>
+        <% if (resueltas.length === 0) { %>
+            <p class="vacio">Todavía no hay garantías resueltas.</p>
+        <% } else { %>
+        <div class="tabla">
+        <table>
+            <thead><tr><th>Folio</th><th>Cliente</th><th>Garantía</th><th>Decisión</th><th>Observaciones</th><th>Cuándo</th></tr></thead>
+            <tbody>
+                <% resueltas.forEach(function (g) { %>
+                    <tr>
+                        <td><a class="folio" href="<%= enlace(g) %>"><%= folio(g) %></a></td>
+                        <td><%= g.cliente %></td>
+                        <td><%= dinero(g.monto) %></td>
+                        <td><%= g.estado === 2 ? 'Devuelta' : 'Retenida' %></td>
+                        <td><%= g.observaciones || '—' %></td>
+                        <td><%= fechaHora(g.resuelta_en) %></td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+        </div>
+        <% } %>
+    </details>
+</div>
+</body>
+</html>

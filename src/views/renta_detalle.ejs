@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Renta #<%= r.id %></title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'rentas' }) %>
+<%
+    var fecha = function (s) { return s.split('-').reverse().join('/'); };
+    var dinero = function (n) { return '$' + Number(n).toFixed(2); };
+    var activa = (r.estado_reserva_id === 1);
+    var puedeCambiar = activa && r.fecha >= hoy;
+%>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Renta #<%= r.id %></h1>
+        <p><%= r.inflable %> · <%= fecha(r.fecha) %> · <%= r.estado_vista %></p>
+    </div>
+
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+    <% if (mensaje) { %><div class="ok"><%= mensaje %></div><% } %>
+
+    <% cambios.forEach(function (c) { %>
+        <% if (c.inflable_nuevo_id) { %>
+            <div class="ok">Inflable cambiado sin costo: <%= c.anterior %> → <strong><%= c.nuevo %></strong>.</div>
+        <% } else if (activa) { %>
+            <div class="err">
+                El inflable <strong><%= c.anterior %></strong> se dio de baja. Hay que elegir otro para esta renta, sin costo para el cliente.
+                <a href="/cambios-inflable/<%= c.id %>/elegir" style="font-weight:600">Elegir inflable</a>
+            </div>
+        <% } %>
+    <% }) %>
+
+    <div class="card">
+        <h2>Resumen</h2>
+        <% if (r.alerta_pago) { %>
+            <div class="res-alertas" style="margin-bottom:14px">
+                <span class="res-alerta <%= r.alerta_pago.clase %>"><%= r.alerta_pago.texto %></span>
+                <span class="res-alerta <%= r.alerta_garantia.clase %>"><%= r.alerta_garantia.texto %></span>
+            </div>
+        <% } %>
+        <dl class="det-lista">
+            <div><dt>Cliente</dt><dd><%= r.cliente %> · <%= r.telefono %></dd></div>
+            <div><dt>Domicilio de entrega</dt><dd><%= r.domicilio_txt %></dd></div>
+            <div><dt>Inflable</dt><dd><%= r.inflable %></dd></div>
+            <div><dt>Fecha</dt><dd><%= fecha(r.fecha) %></dd></div>
+            <div><dt>Estado</dt><dd><%= r.estado_vista %></dd></div>
+            <div><dt>Renta</dt><dd><%= dinero(r.total) %></dd></div>
+            <div><dt>Pagado</dt><dd><%= dinero(r.pagado) %></dd></div>
+            <div><dt>Falta por pagar</dt><dd><%= dinero(falta) %></dd></div>
+            <div><dt>Garantía</dt><dd>
+                <% if (!r.garantia_estado) { %>No se ha cobrado
+                <% } else if (r.garantia_estado === 1) { %>Recibida (<%= dinero(r.garantia_monto) %>)
+                <% } else if (r.garantia_estado === 2) { %>Devuelta al cliente
+                <% } else { %>Retenida<% } %>
+            </dd></div>
+        </dl>
+    </div>
+
+    <div class="card">
+        <h2>Acciones</h2>
+        <div class="det-botones">
+            <a class="btn btn-sm" href="/rentas-inflables/<%= r.id %>/contrato" target="_blank">Contrato (PDF)</a>
+            <a class="btn btn-sm" href="/rentas-inflables/<%= r.id %>/pagos">Pagos y garantía</a>
+            <% if (puedeCambiar) { %>
+                <a class="btn btn-sm" href="/rentas-inflables/<%= r.id %>/modificar">Cambiar</a>
+            <% } %>
+                      <% if (activa) { %>
+                <a class="btn btn-sm" href="/rentas-inflables/<%= r.id %>/cancelar" style="border-color:#E5707A;color:#E5707A">Cancelar renta</a>
+            <% } %>
+        </div>
+    </div>
+
+    <p><a href="/rentas-inflables">← Volver a rentas</a></p>
+</div>
+</body>
+</html>

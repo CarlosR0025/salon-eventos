@@ -1,0 +1,2 @@
+Pon aqui el archivo salon_eventos.sql (el respaldo de la base).
+Docker lo ejecuta la primera vez que crea la base de datos.

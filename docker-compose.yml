@@ -1,0 +1,45 @@
+services:
+  # Motor de base de datos
+  db:
+    image: mysql:8
+    container_name: salon_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+      TZ: America/Mexico_City
+    ports:
+      - "3307:3306"
+    volumes:
+      # Los datos se guardan aquí y no se pierden al apagar el contenedor
+      - db_data:/var/lib/mysql
+      # La primera vez que se crea la base, MySQL ejecuta este script
+      - ./db/salon_eventos.sql:/docker-entrypoint-initdb.d/salon_eventos.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Aplicación Node.js (lógica de negocio)
+  app:
+    build: .
+    container_name: salon_app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Dentro de Docker la app llega a MySQL por el nombre del servicio
+      DB_HOST: db
+      DB_PORT: 3306
+    ports:
+      - "4000:4000"
+    volumes:
+      # Imágenes subidas y contratos PDF se quedan en tu carpeta del proyecto
+      - ./src/public/uploads:/app/src/public/uploads
+      - ./src/contratos:/app/src/contratos
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db_data:

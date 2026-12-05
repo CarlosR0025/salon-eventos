@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Se recarga sola cada 20 segundos para mostrar pedidos nuevos -->
+    <meta http-equiv="refresh" content="20">
+    <title>Cocina</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'cocina' }) %>
+
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Cocina</h1>
+        <p>Pedidos en orden de llegada. La página se actualiza sola cada 20 segundos.</p>
+    </div>
+
+    <% if (pedidos.length === 0) { %>
+        <div class="card">
+            <p class="vacio" style="margin:0">No hay pedidos pendientes. Todo al día.</p>
+        </div>
+    <% } else { %>
+        <div class="tickets">
+            <% pedidos.forEach(function(p) { %>
+                <article class="ticket <%= p.minutos >= 15 ? 'urgente' : '' %>">
+
+                    <div class="ticket-top">
+                        <strong class="ticket-num">#<%= p.id %></strong>
+                        <span class="badge <%= p.estado_id === 1 ? 'pend' : 'prep' %>"><%= p.estado %></span>
+                    </div>
+
+                    <div class="ticket-meta">
+                        <%= p.tipo %><%= p.mesa ? ' · Mesa ' + p.mesa : '' %> · <%= p.nombre_cliente %>
+                    </div>
+                    <div class="ticket-meta">
+                        Llegó a las <%= new Date(p.creado_en).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) %>
+                        · hace <%= p.minutos %> min
+                    </div>
+                    
+                    <ul class="items">
+                        <% p.detalles.forEach(function(d) { %>
+                            <li>
+                                <strong><%= d.cantidad %>× <%= d.producto %></strong>
+                                <% if (d.quitar.length) { %><div class="mod quita">SIN: <%= d.quitar.join(', ') %></div><% } %>
+                                <% if (d.agregar.length) { %><div class="mod agrega">CON EXTRA: <%= d.agregar.join(', ') %></div><% } %>
+                            </li>
+                        <% }) %>
+                    </ul>
+
+                    <form action="/cocina/<%= p.id %>/avanzar" method="POST" style="margin:0">
+                        <% if (p.estado_id === 1) { %>
+                            <input type="hidden" name="accion" value="preparar">
+                            <button type="submit" style="width:100%">Empezar a preparar</button>
+                        <% } else { %>
+                            <input type="hidden" name="accion" value="entregar">
+                            <button type="submit" style="width:100%">Marcar entregado</button>
+                        <% } %>
+                    </form>
+                </article>
+            <% }) %>
+        </div>
+    <% } %>
+</div>
+</body>
+</html>

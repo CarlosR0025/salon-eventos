@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cambiar renta #<%= renta.id %></title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'rentas' }) %>
+<%
+    var fecha = function (s) { return s.split('-').reverse().join('/'); };
+    var dinero = function (n) { return '$' + Number(n).toFixed(2); };
+%>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Cambiar renta #<%= renta.id %></h1>
+        <p><%= renta.cliente %> · <%= renta.inflable %> · <%= fecha(renta.fecha) %></p>
+    </div>
+
+    <div class="acciones" style="margin:0 0 16px">
+        <a class="btn btn-sm" href="/rentas-inflables/<%= renta.id %>/pagos">← Volver a pagos y garantía</a>
+        <a class="btn btn-sm" href="/rentas-inflables">Todas las rentas</a>
+    </div>
+
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+    <% if (mensaje) { %><div class="ok"><%= mensaje %></div><% } %>
+
+    <div class="card">
+        <h2>Renta actual</h2>
+        <ul class="corte-lista">
+            <li><span>Inflable</span><strong><%= renta.inflable %></strong></li>
+            <li><span>Fecha</span><strong><%= fecha(renta.fecha) %></strong></li>
+            <li><span>Precio de la renta</span><strong><%= dinero(renta.monto) %></strong></li>
+            <li><span>Pagado hasta ahora</span><strong><%= dinero(pagado) %></strong></li>
+        </ul>
+        <% if (renta.inflable_estado === 3) { %>
+            <div class="err" style="margin-top:12px">Este inflable fue dado de baja. Ofrece al cliente otro modelo o una fecha distinta.</div>
+        <% } %>
+    </div>
+
+    <% if (motivo) { %>
+        <div class="card"><p class="vacio" style="margin:0"><%= motivo %></p></div>
+    <% } else { %>
+    <form action="/rentas-inflables/<%= renta.id %>/modificar" method="POST">
+        <div class="card" id="catalogo-card" data-monto="<%= Number(renta.monto) %>" data-pagado="<%= Number(pagado) %>">
+            <h2>Nueva fecha e inflable</h2>
+            <p class="ayuda" style="margin-top:0">
+                Deja la misma fecha para cambiar solo de modelo, o elige otra fecha para reagendar. Solo salen los inflables libres ese día.
+            </p>
+            <div class="grid">
+                <div>
+                    <label for="fecha_renta">Fecha de la renta</label>
+                    <input id="fecha_renta" name="fecha_renta" type="date" min="<%= hoy %>" value="<%= renta.fecha %>" required>
+                </div>
+            </div>
+            <p class="ayuda" id="cat-info">Elige la fecha para ver los inflables disponibles.</p>
+            <div class="catalogo" id="cat-lista"></div>
+            <button type="submit" style="width:100%;margin-top:14px">Guardar el cambio</button>
+        </div>
+    </form>
+
+    <script>
+    (function () {
+        var fecha = document.getElementById('fecha_renta');
+        var card = document.getElementById('catalogo-card');
+        var info = document.getElementById('cat-info');
+        var lista = document.getElementById('cat-lista');
+        var monto = Number(card.dataset.monto);
+        var pagado = Number(card.dataset.pagado);
+        var consulta = 0;
+
+        function dinero(n) { return '$' + Number(n).toFixed(2); }
+
+        // Qué pasa con el dinero si se elige este inflable
+        function efecto(precio) {
+            if (pagado > precio) return 'Se devuelven ' + dinero(pagado - precio) + ' de lo pagado';
+            if (precio > monto) return 'El total sube ' + dinero(precio - monto);
+            return 'Mismo precio';
+        }
+
+        // Tarjeta con foto, medidas, precio y efecto. Se arma con el DOM (sin HTML suelto) por seguridad.
+        function tarjeta(i) {
+            var label = document.createElement('label');
+            label.className = 'inf-card inf-elegible';
+
+            var radio = document.createElement('input');
+            radio.type = 'radio';
+            radio.name = 'inflable_id';
+            radio.value = i.id;
+            radio.className = 'inf-check';
+            radio.required = true;
+            radio.addEventListener('change', marcar);
+
+            var foto = document.createElement('div');
+            foto.className = 'inf-foto';
+            if (i.foto) {
+                var img = document.createElement('img');
+                img.src = i.foto;
+                img.alt = i.nombre;
+                foto.appendChild(img);
+            } else {
+                foto.textContent = 'Sin imagen';
+            }
+
+            var datos = document.createElement('div');
+            datos.className = 'inf-info';
+            var titulo = document.createElement('h3');
+            titulo.textContent = i.nombre;
+            var medidas = document.createElement('span');
+            medidas.className = 'inf-medidas';
+            medidas.textContent = i.medidas;
+            var precio = document.createElement('span');
+            precio.className = 'inf-precio';
+            precio.textContent = dinero(i.precio) + ' por día';
+            var ef = document.createElement('span');
+            ef.className = 'inf-medidas';
+            ef.textContent = efecto(i.precio);
+            datos.appendChild(titulo);
+            datos.appendChild(medidas);
+            datos.appendChild(precio);
+            datos.appendChild(ef);
+
+            label.appendChild(radio);
+            label.appendChild(foto);
+            label.appendChild(datos);
+            return label;
+        }
+
+        function marcar() {
+            lista.querySelectorAll('input[type=radio]').forEach(function (r) {
+                r.closest('label').classList.toggle('sel', r.checked);
+            });
+        }
+
+        async function cargar() {
+            lista.innerHTML = '';
+            if (!fecha.value) { info.textContent = 'Elige la fecha para ver los inflables disponibles.'; return; }
+            var esta = ++consulta;
+            info.textContent = 'Buscando inflables disponibles…';
+            try {
+                var resp = await fetch('/inflables-libres?fecha=' + encodeURIComponent(fecha.value));
+                var datos = await resp.json();
+                if (esta !== consulta || !resp.ok) return;
+                if (datos.inflables.length === 0) { info.textContent = 'No hay inflables disponibles para esa fecha.'; return; }
+                info.textContent = 'Inflables disponibles ese día (' + datos.inflables.length + '). Elige uno:';
+                datos.inflables.forEach(function (i) { lista.appendChild(tarjeta(i)); });
+            } catch (e) {
+                info.textContent = 'No se pudo cargar el catálogo de inflables.';
+            }
+        }
+
+        fecha.addEventListener('change', cargar);
+        cargar();
+    })();
+    </script>
+    <% } %>
+</div>
+</body>
+</html>

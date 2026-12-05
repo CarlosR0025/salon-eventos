@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pagos de la reserva #<%= reserva.id %></title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'reservas' }) %>
+<%
+    var fecha = function (s) { return s.split('-').reverse().join('/'); };
+    var dinero = function (n) { return '$' + Number(n).toFixed(2); };
+    var fmt = { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' };
+    var activa = (reserva.estado_reserva_id === 1 || reserva.estado_reserva_id === 2);
+%>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Pagos · Reserva #<%= reserva.id %></h1>
+        <p><%= reserva.salon %> · <%= fecha(reserva.fecha) %> · <%= reserva.inicio %> a <%= reserva.fin %></p>
+    </div>
+
+    <p><a href="/reservas/<%= reserva.id %>">← Volver a la reserva</a></p>
+
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+    <% if (ok) { %>
+        <div class="ok">
+            Pago registrado.
+            <% if (cambio !== null) { %>Cambio: <strong>$<%= cambio.toFixed(2) %></strong> ·<% } %>
+            <a href="/reservas/<%= reserva.id %>/pagos/<%= ok %>/recibo" target="_blank" style="font-weight:600">Ver recibo (PDF)</a>
+        </div>
+    <% } %>
+
+    <!-- Resumen -->
+    <div class="card">
+        <h2>Resumen</h2>
+        <ul class="corte-lista">
+            <li><span>Responsable de la renta</span><strong><%= reserva.cliente %> · <%= reserva.telefono %></strong></li>
+            <li><span>Estado de la reserva</span><strong><%= reserva.estado %></strong></li>
+            <li><span>Renta del salón</span><strong><%= dinero(totales.renta) %></strong></li>
+            <li><span>Alimentos</span><strong><%= dinero(totales.comida) %></strong></li>
+            <li><span>Total del evento</span><strong><%= dinero(totales.total) %></strong></li>
+            <li><span>Pagado</span><strong><%= dinero(totales.pagado) %></strong></li>
+            <li class="corte-esperado"><span>Saldo pendiente</span><strong><%= activa ? dinero(totales.saldo) : '—' %></strong></li>
+        </ul>
+        <% if (totales.saldo <= 0 && activa) { %>
+            <div class="diff diff-ok">La reserva está pagada por completo</div>
+        <% } %>
+    </div>
+
+    <!-- Pagos registrados -->
+    <div class="card">
+        <h2>Pagos registrados</h2>
+        <% if (pagos.length === 0) { %>
+            <p class="vacio">Todavía no hay pagos.</p>
+        <% } else { %>
+        <div class="tabla">
+        <table>
+            <thead><tr><th>Fecha</th><th>Concepto</th><th>Método</th><th>Monto</th><th>Cajero</th><th></th></tr></thead>
+            <tbody>
+                <% pagos.forEach(function (p) { %>
+                    <tr>
+                        <td><%= new Date(p.creado_en).toLocaleString('es-MX', fmt) %></td>
+                        <td><%= p.tipo === 'Venta' ? 'Pago' : 'Devolución' %></td>
+                        <td><%= p.metodo %></td>
+                        <td><%= p.tipo === 'Venta' ? '' : '−' %><%= dinero(p.monto) %></td>
+                        <td><%= p.cajero %></td>
+                        <td><% if (p.tipo === 'Venta') { %><a href="/reservas/<%= reserva.id %>/pagos/<%= p.id %>/recibo" target="_blank">Recibo</a><% } %></td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+        </div>
+        <% } %>
+    </div>
+
+    <!-- Registrar un pago -->
+    <% if (activa && totales.saldo > 0) { %>
+    <div class="card">
+        <h2>Registrar pago</h2>
+        <% if (!puedeCobrar) { %>
+            <p class="vacio" style="margin:0">Los pagos los registra el cajero de Salón de fiestas con su caja abierta.</p>
+        <% } else { %>
+        <form id="form-pago" action="/reservas/<%= reserva.id %>/pagos" method="POST">
+            <div class="grid">
+                <div>
+                    <label for="monto">Monto a pagar (máximo <%= dinero(totales.saldo) %>)</label>
+                    <input id="monto" name="monto" type="number" step="0.01" min="0.01" max="<%= totales.saldo.toFixed(2) %>"
+                           value="<%= totales.saldo.toFixed(2) %>" required>
+                </div>
+                <div>
+                    <label for="metodo_pago_id">Método de pago</label>
+                    <select id="metodo_pago_id" name="metodo_pago_id" required>
+                        <% metodos.forEach(function (m) { %>
+                            <option value="<%= m.id %>" data-nombre="<%= m.nombre %>"><%= m.nombre %></option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div id="recibido-box">
+                    <label for="recibido">Efectivo recibido</label>
+                    <input id="recibido" name="recibido" type="number" step="0.01" min="0" placeholder="0.00">
+                    <small id="cambio" class="cambio"></small>
+                </div>
+            </div>
+            <button type="submit" style="width:100%">Registrar pago</button>
+        </form>
+        <script>
+        (function () {
+            var monto = document.getElementById('monto');
+            var metodo = document.getElementById('metodo_pago_id');
+            var caja = document.getElementById('recibido-box');
+            var recibido = document.getElementById('recibido');
+            var cambio = document.getElementById('cambio');
+
+            // El campo de efectivo solo aparece si el método es "Efectivo"
+            function ajustar() {
+                var esEfectivo = metodo.options[metodo.selectedIndex].dataset.nombre === 'Efectivo';
+                caja.hidden = !esEfectivo;
+                recibido.required = esEfectivo;
+                if (!esEfectivo) { recibido.value = ''; cambio.textContent = ''; }
+                calcular();
+            }
+            // Muestra el cambio mientras se escribe
+            function calcular() {
+                if (!recibido.value) { cambio.textContent = ''; return; }
+                var d = Number(recibido.value) - Number(monto.value);
+                cambio.textContent = d >= 0 ? 'Cambio: $' + d.toFixed(2) : 'Faltan $' + Math.abs(d).toFixed(2);
+            }
+            metodo.addEventListener('change', ajustar);
+            recibido.addEventListener('input', calcular);
+            monto.addEventListener('input', calcular);
+            ajustar();
+
+            // Evita registrar el pago dos veces con doble clic
+            document.getElementById('form-pago').addEventListener('submit', function () {
+                this.querySelector('button[type="submit"]').disabled = true;
+            });
+        })();
+        </script>
+        <% } %>
+    </div>
+    <% } %>
+</div>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cierre de eventos</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <%- include('partials/nav', { activo: 'panel' }) %>
+
+    <% const GAR = { 1: 'Pendiente', 2: 'Devuelta', 3: 'Retenida' }; %>
+    <% const fechaCorta = f => f.split('-').reverse().join('/'); %>
+
+    <main class="fin-pagina">
+        <h1>Cierre de eventos</h1>
+        <p class="mc-sub">Aquí aparecen las reservas y rentas de hoy o de días anteriores que todavía no se finalizan. Al finalizar, el salón o inflable pasa a limpieza.</p>
+
+        <% if (error) { %><div class="mc-aviso mc-error"><%= error %></div><% } %>
+        <% if (ok) { %><div class="mc-aviso mc-ok"><%= ok %></div><% } %>
+
+        <h2>Reservas de salón</h2>
+        <% if (reservas.length === 0) { %>
+            <p class="mc-sub">No hay reservas por cerrar.</p>
+        <% } else { %>
+            <div class="mc-tabla-caja">
+                <table class="mc-tabla">
+                    <thead>
+                        <tr><th>Folio</th><th>Fecha</th><th>Horario</th><th>Salón</th><th>Cliente</th><th>Brincolines</th><th>Garantía</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        <% reservas.forEach(r => { %>
+                            <tr>
+                                <td><a class="folio" href="/reservas/<%= r.id %>">#<%= r.id %></a></td>
+                                <td><%= fechaCorta(r.fecha) %></td>
+                                <td><%= r.inicio %> a <%= r.fin %></td>
+                                <td><%= r.salon %></td>
+                                <td><%= r.cliente %></td>
+                                <td><%= r.brincolines || '—' %></td>
+                                <td><%= r.garantia ? GAR[r.garantia] : 'Sin garantía' %></td>
+                                <td class="mc-der">
+                                    <% if (r.garantia === 1) { %>
+                                        <a class="btn btn-sm" href="/reservas/<%= r.id %>">Resolver garantía</a>
+                                    <% } else { %>
+                                        <form method="POST" action="/cierre-eventos/reserva/<%= r.id %>"
+                                              onsubmit="return confirm('¿Finalizar la reserva #<%= r.id %> y mandar a limpieza el salón y sus brincolines?')">
+                                            <button type="submit" class="btn btn-sm btn-primario">Finalizar y mandar a limpieza</button>
+                                        </form>
+                                    <% } %>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        <% } %>
+
+        <h2 style="margin-top:28px">Rentas de inflables</h2>
+        <% if (rentas.length === 0) { %>
+            <p class="mc-sub">No hay rentas por cerrar.</p>
+        <% } else { %>
+            <div class="mc-tabla-caja">
+                <table class="mc-tabla">
+                    <thead>
+                        <tr><th>Folio</th><th>Fecha</th><th>Inflable</th><th>Cliente</th><th>Dirección</th><th>Garantía</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        <% rentas.forEach(r => { %>
+                            <tr>
+                                <td><a class="folio" href="/rentas-inflables/<%= r.id %>/pagos">#<%= r.id %></a></td>
+                                <td><%= fechaCorta(r.fecha) %></td>
+                                <td><%= r.inflable %></td>
+                                <td><%= r.cliente %></td>
+                                <td><%= r.direccion_entrega %></td>
+                                <td><%= r.garantia ? GAR[r.garantia] : 'Sin garantía' %></td>
+                                <td class="mc-der">
+                                    <% if (r.garantia === 1) { %>
+                                        <a class="btn btn-sm" href="/rentas-inflables/<%= r.id %>/pagos">Resolver garantía</a>
+                                    <% } else { %>
+                                        <form method="POST" action="/cierre-eventos/renta/<%= r.id %>"
+                                              onsubmit="return confirm('¿Finalizar la renta #<%= r.id %> y mandar el inflable a limpieza?')">
+                                            <button type="submit" class="btn btn-sm btn-primario">Finalizar y mandar a limpieza</button>
+                                        </form>
+                                    <% } %>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        <% } %>
+
+        <div class="mc-botones" style="margin-top:20px">
+            <a class="btn" href="/limpieza">Ver limpieza</a>
+            <a class="btn" href="/panel">Volver al panel</a>
+        </div>
+    </main>
+</body>
+</html>

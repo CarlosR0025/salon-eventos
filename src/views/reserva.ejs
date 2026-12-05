@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reserva #<%= reserva.id %></title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'reservas' }) %>
+<%
+    var fecha = function (s) { return s.split('-').reverse().join('/'); };
+    var dinero = function (n) { return '$' + Number(n).toFixed(2); };
+    var claseEstado = { 1: 'badge-programado', 2: 'badge-programado', 3: 'badge-vigente', 4: 'badge-vencido' };
+%>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Reserva #<%= reserva.id %></h1>
+        <p><%= reserva.salon %> · <%= fecha(reserva.fecha) %> · <%= reserva.inicio %> a <%= reserva.fin %></p>
+    </div>
+
+    <p><a href="/reservas">← Volver a las reservas</a></p>
+
+    <% if (mensaje) { %><div class="ok"><%= mensaje %></div><% } %>
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+        <% (typeof cambios !== 'undefined' ? cambios : []).forEach(function (c) { %>
+    <% if (c.inflable_nuevo_id) { %>
+        <div class="ok">Brincolín cambiado sin costo: <%= c.anterior %> → <strong><%= c.nuevo %></strong>.</div>
+    <% } else { %>
+        <div class="err">
+            El brincolín <strong><%= c.anterior %></strong> se dio de baja. Hay que elegir otro para esta reserva, sin costo para el cliente.
+            <a href="/cambios-inflable/<%= c.id %>/elegir" style="font-weight:600">Elegir brincolín</a>
+        </div>
+    <% } %>
+<% }) %>
+
+    <!-- Datos y totales -->
+    <div class="card">
+        <h2>Resumen</h2>
+        <ul class="corte-lista">
+            <li><span>Cliente</span><strong><%= reserva.cliente %> · <%= reserva.telefono %></strong></li>
+            <li><span>Personas</span><strong><%= reserva.num_personas %><%= reserva.es_fiesta_menores ? ' · fiesta de menores (responsable: ' + reserva.adulto_responsable + ')' : '' %></strong></li>
+            <li><span>Estado</span><strong><%= reserva.estado %></strong></li>
+            <li><span>Renta del salón</span><strong><%= dinero(reserva.monto_renta) %></strong></li>
+            <li><span>Alimentos</span><strong><%= dinero(totalComida) %></strong></li>
+            <li class="corte-esperado"><span>Total del evento</span><strong><%= dinero(total) %></strong></li>
+        </ul>
+        <div class="acciones">
+            <a class="btn" href="/reservas/<%= reserva.id %>/contrato" target="_blank">Ver contrato (PDF)</a>
+            <a class="btn" href="/reservas/<%= reserva.id %>/pagos">Pagos</a>
+            <a class="btn" href="/reservas/<%= reserva.id %>/garantia">Garantía</a>
+            <a class="btn" href="/reservas/<%= reserva.id %>/brincolin">Brincolín</a>
+            <% if (reserva.con_alimentos) { %>
+                <a class="btn" href="/reservas/<%= reserva.id %>/paquetes">Paquetes de comida</a>
+            <% } %>
+            <% if (reserva.estado_reserva_id === 1) { %>
+                <a class="btn btn-peligro" href="/reservas/<%= reserva.id %>/cancelar">Cancelar reserva</a>
+            <% } %>
+        </div>
+    </div>
+
+    <!-- Comida ya pedida -->
+    <div class="card">
+        <h2>Comida del evento</h2>
+        <% if (!reserva.con_alimentos) { %>
+            <p class="vacio">Esta reserva no incluye alimentos.</p>
+        <% } else if (comida.length === 0) { %>
+            <p class="vacio">Todavía no se ha pedido comida.</p>
+        <% } else { %>
+        <div class="tabla">
+        <table>
+            <thead><tr><th>Producto</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+                <% comida.forEach(function (d) { %>
+                    <tr class="<%= d.estado_id === 4 ? 'off' : '' %>">
+                        <td>
+                            <%= d.producto %>
+                            <% if (d.reserva_paquete_id) { %><small>(paquete)</small><% } %>
+                        </td>
+                        <td><%= d.cantidad %></td>
+                        <td><%= dinero(d.precio_unitario) %></td>
+                        <td><%= dinero(d.subtotal) %></td>
+                        <td><span class="badge <%= claseEstado[d.estado_id] %>"><%= d.estado %></span></td>
+                        <td>
+                            <% if (d.estado_id === 1 && !d.reserva_paquete_id) { %>
+                                <form action="/reservas/<%= reserva.id %>/comida/<%= d.id %>/cancelar" method="POST" style="margin:0"
+                                      onsubmit="return confirm('¿Cancelar este producto?')">
+                                    <button class="sec" type="submit">Cancelar</button>
+                                </form>
+                            <% } %>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+        </div>
+        <p class="ayuda">Los productos de un paquete se quitan junto con el paquete, desde "Paquetes de comida", mientras la cocina no haya empezado a prepararlos.</p>
+        <% } %>
+    </div>
+
+    <!-- Paquetes de comida -->
+    <% if (reserva.con_alimentos) { %>
+    <div class="card">
+        <h2>Paquetes de comida</h2>
+        <% if (editable) { %>
+            <p class="ayuda">La comida del salón se elige con paquetes, según las <%= reserva.num_personas %> personas del evento.</p>
+            <a class="btn btn-primario" href="/reservas/<%= reserva.id %>/paquetes">Elegir paquetes de comida</a>
+        <% } else { %>
+            <p class="vacio" style="margin:0">Ya no se pueden agregar paquetes: la reserva no está activa o el evento ya pasó.</p>
+        <% } %>
+    </div>
+    <% } %>
+</div>
+</body>
+</html>

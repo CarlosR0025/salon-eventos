@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Inflables</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'inflables' }) %>
+<%
+    var dinero = function (n) { return '$' + Number(n).toFixed(2); };
+    var claseEstado = { 1: 'badge-vigente', 2: 'badge-programado', 3: 'badge-vencido' };
+    var medidas = function (i) {
+        if (!i.largo_m && !i.ancho_m && !i.alto_m) return 'Sin medidas';
+        var n = function (v) { return v ? Number(v) + ' m' : '?'; };
+        return n(i.largo_m) + ' × ' + n(i.ancho_m) + ' × ' + n(i.alto_m);
+    };
+%>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Inflables</h1>
+        <p>Catálogo de brincolines con medidas, precio por día e imágenes de referencia.</p>
+    </div>
+
+        <p><a class="btn" href="/cambios-inflable">Cambios por baja (a quién avisar)</a></p>
+
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+    <% if (mensaje) { %><div class="ok"><%= mensaje %></div><% } %>
+
+    <!-- Nuevo inflable -->
+    <div class="card">
+        <h2>Nuevo inflable</h2>
+        <form action="/inflables" method="POST" enctype="multipart/form-data">
+            <div class="grid">
+                <div>
+                    <label for="nombre">Nombre</label>
+                    <input id="nombre" name="nombre" maxlength="80" required placeholder="Ej. Castillo Princesas">
+                </div>
+                <div>
+                    <label for="precio_dia">Precio por día</label>
+                    <input id="precio_dia" name="precio_dia" type="number" step="0.01" min="0.01" required placeholder="0.00">
+                </div>
+            </div>
+            <div class="campo">
+                <label for="descripcion">Descripción (opcional)</label>
+                <input id="descripcion" name="descripcion" maxlength="255" placeholder="Ej. Con resbaladilla y alberca de pelotas">
+            </div>
+            <div class="grid">
+                <div>
+                    <label for="largo_m">Largo (m)</label>
+                    <input id="largo_m" name="largo_m" type="number" step="0.01" min="0.01" placeholder="Ej. 4.5">
+                </div>
+                <div>
+                    <label for="ancho_m">Ancho (m)</label>
+                    <input id="ancho_m" name="ancho_m" type="number" step="0.01" min="0.01" placeholder="Ej. 3.5">
+                </div>
+                <div>
+                    <label for="alto_m">Alto (m)</label>
+                    <input id="alto_m" name="alto_m" type="number" step="0.01" min="0.01" placeholder="Ej. 3">
+                </div>
+            </div>
+            <div class="campo">
+                <label for="imagenes">Imágenes de referencia (hasta <%= max %>, JPG, PNG o WEBP, máximo <%= maxMb %> MB cada una)</label>
+                <input id="imagenes" name="imagenes" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+            </div>
+            <button type="submit">Crear inflable</button>
+        </form>
+    </div>
+
+    <!-- Catálogo -->
+    <div class="card">
+        <h2>Catálogo</h2>
+        <% if (inflables.length === 0) { %>
+            <p class="vacio">Todavía no hay inflables. Crea el primero arriba.</p>
+        <% } else { %>
+        <div class="catalogo">
+            <% inflables.forEach(function (i) { %>
+                <div class="inf-card <%= i.estado_id === 3 ? 'baja' : '' %>">
+                    <div class="inf-foto">
+                        <% if (i.foto) { %><img src="<%= i.foto %>" alt="<%= i.nombre %>"><% } else { %>Sin imagen<% } %>
+                    </div>
+                    <div class="inf-info">
+                        <h3><%= i.nombre %></h3>
+                        <span class="badge <%= claseEstado[i.estado_id] %>" style="align-self:flex-start"><%= i.estado %></span>
+                        <span class="inf-medidas"><%= medidas(i) %> · <%= i.num_fotos %> <%= i.num_fotos == 1 ? 'imagen' : 'imágenes' %></span>
+                        <span class="inf-precio"><%= dinero(i.precio_dia) %> por día</span>
+                        <div class="acciones">
+                            <a class="btn btn-sm" href="/inflables/<%= i.id %>">Editar</a>
+                            <% if (i.estado_id === 3) { %>
+                                <form action="/inflables/<%= i.id %>/estado" method="POST" style="margin:0">
+                                    <input type="hidden" name="accion" value="reactivar">
+                                    <button class="btn btn-sm" type="submit">Reactivar</button>
+                                </form>
+                            <% } else { %>
+                                <form action="/inflables/<%= i.id %>/estado" method="POST" style="margin:0"
+                                     onsubmit="return confirm('¿Dar de baja &quot;<%= i.nombre.replace(/"/g, '') %>&quot;? Quienes lo tengan reservado pasarán a otro inflable sin costo.')">
+                                    <input type="hidden" name="accion" value="baja">
+                                    <button class="btn btn-sm btn-peligro" type="submit">Dar de baja</button>
+                                </form>
+                            <% } %>
+                        </div>
+                    </div>
+                </div>
+            <% }) %>
+        </div>
+        <% } %>
+    </div>
+</div>
+</body>
+</html>

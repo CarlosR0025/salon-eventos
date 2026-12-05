@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Iniciar sesión</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="/css/auth.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Work Sans', sans-serif; color: #F5F2FF; background: #140F2B; }
+    .page { min-height: 100vh; display: flex; flex-wrap: wrap; }
+
+    .hero { position: relative; overflow: hidden; flex: 1 1 560px; min-width: 320px; padding: 72px 64px;
+            display: flex; flex-direction: column; justify-content: space-between;
+            background: linear-gradient(160deg, #140F2B 0%, #1B1140 55%, #241352 100%); }
+    .hero h2 { margin: 0; font-family: 'Fraunces', serif; font-weight: 600; font-size: 44px; line-height: 1.08; letter-spacing: -.01em; }
+    .hero p { margin: 18px 0 0; max-width: 360px; font-size: 16px; line-height: 1.6; color: #B9AEDD; }
+    .hero-text { position: relative; max-width: 420px; }
+
+    .bokeh { position: absolute; border-radius: 50%; pointer-events: none; animation: floatSlow 11s ease-in-out infinite; }
+    .b1 { top: -60px; right: -40px; width: 260px; height: 260px; background: radial-gradient(circle, rgba(242,169,59,.35), transparent 70%); filter: blur(10px); }
+    .b2 { top: 220px; right: 120px; width: 140px; height: 140px; background: radial-gradient(circle, rgba(239,111,108,.30), transparent 70%); filter: blur(6px); animation-delay: -4s; }
+    .b3 { bottom: 60px; left: -30px; width: 180px; height: 180px; background: radial-gradient(circle, rgba(124,140,248,.25), transparent 70%); filter: blur(8px); animation-delay: -8s; }
+    @keyframes floatSlow { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-10px,-22px); } }
+
+    .features { position: relative; display: flex; gap: 36px; flex-wrap: wrap; }
+    .feature { display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: #B9AEDD; }
+
+    .side { flex: 1 1 480px; min-width: 320px; display: flex; align-items: center; justify-content: center; padding: 48px 32px; }
+    .card { width: 100%; max-width: 400px; background: #1B1538; border: 1px solid rgba(245,242,255,.10);
+            border-radius: 20px; padding: 40px 36px; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+    .card h1 { margin: 0 0 6px; font-family: 'Fraunces', serif; font-weight: 600; font-size: 28px; }
+    .sub { margin: 0 0 24px; font-size: 14px; color: #9C93C2; }
+
+    .alert { display: flex; gap: 10px; align-items: flex-start; border-radius: 12px; padding: 12px 14px; margin-bottom: 20px; font-size: 13.5px; line-height: 1.5; }
+    .alert.error { background: rgba(239,111,108,.12); border: 1px solid rgba(239,111,108,.4); color: #F3B3B1; }
+    .alert.info  { background: rgba(242,169,59,.12);  border: 1px solid rgba(242,169,59,.4);  color: #F6D39A; }
+
+    .group { margin-bottom: 18px; }
+    label { display: block; font-size: 13px; color: #C9C0E8; margin-bottom: 6px; }
+    .field { width: 100%; background: #140F2B; border: 1px solid rgba(245,242,255,.14); border-radius: 10px;
+             padding: 12px 14px; color: #F5F2FF; font-size: 15px; font-family: inherit; transition: border-color .15s, box-shadow .15s; }
+    .field:focus { outline: none; border-color: #F2A93B; box-shadow: 0 0 0 3px rgba(242,169,59,.25); }
+
+    .btn { width: 100%; margin-top: 6px; background: #F2A93B; color: #1B1538; border: none; border-radius: 10px;
+           padding: 13px 16px; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; transition: filter .15s, transform .15s; }
+    .btn:hover { filter: brightness(1.08); }
+    .btn:active { transform: translateY(1px); }
+
+    .alt { margin: 22px 0 0; text-align: center; font-size: 14px; color: #9C93C2; }
+    .alt a { color: #F2A93B; text-decoration: none; font-weight: 500; }
+    .alt a:hover { text-decoration: underline; }
+
+    @media (prefers-reduced-motion: reduce) { .bokeh { animation: none; } }
+    @media (max-width: 760px) {
+      .hero { padding: 48px 32px; }
+      .hero h2 { font-size: 34px; }
+      .features { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+
+    <section class="hero">
+      <div class="bokeh b1"></div><div class="bokeh b2"></div><div class="bokeh b3"></div>
+      <div class="hero-text">
+        <h2>Salón de Eventos</h2>
+        <p>Administra reservas, cocina y rentas de inflables desde un solo lugar.</p>
+      </div>
+      <div class="features">
+        <div class="feature">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#C9C0E8" stroke-width="1.6" aria-hidden="true"><path d="M4 19h16"/><path d="M5 19c0-5 3-8 7-8s7 3 7 8" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.4" fill="#C9C0E8" stroke="none"/></svg>
+          Restaurante
+        </div>
+        <div class="feature">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#C9C0E8" stroke-width="1.6" aria-hidden="true"><path d="M4 20 12 6 20 20Z" stroke-linejoin="round"/><path d="M12 6v14" stroke-linecap="round"/></svg>
+          Renta de salón
+        </div>
+        <div class="feature">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#C9C0E8" stroke-width="1.6" aria-hidden="true"><ellipse cx="12" cy="10" rx="7" ry="9"/><path d="M9.5 19.5 12 18l2.5 1.5" stroke-linejoin="round"/><path d="M12 19.5c1 2 0 3.5-1.2 4.3" stroke-linecap="round"/></svg>
+          Inflables
+        </div>
+      </div>
+    </section>
+
+    <section class="side">
+      <form class="card" action="/login" method="POST">
+        <h1>Iniciar sesión</h1>
+        <p class="sub">Usa tu cuenta del sistema para continuar.</p>
+
+        <% if (locals.alert) { %>
+          <div class="alert <%= locals.alertIcon === 'error' ? 'error' : 'info' %>" role="alert">
+            <span><%= locals.alertMessage %></span>
+          </div>
+        <% } %>
+
+        <div class="group">
+          <label for="email">Correo electrónico</label>
+          <input class="field" id="email" name="email" type="email" placeholder="nombre@ejemplo.com" required>
+        </div>
+        <div class="group">
+          <label for="password">Contraseña</label>
+          <input class="field" id="password" name="password" type="password" placeholder="••••••••" required>
+        </div>
+
+        <button class="btn" type="submit">Iniciar sesión</button>
+        
+      </form>
+    </section>
+
+  </div>
+</body>
+</html>

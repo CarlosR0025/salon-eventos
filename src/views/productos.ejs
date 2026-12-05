@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Productos</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<%- include('partials/nav', { activo: 'productos' }) %>
+<%
+    var dinero = function (n) { return '$' + Number(n).toFixed(2); };
+    var fecha = function (s) { return s ? s.split('-').reverse().join('/') : ''; };
+%>
+<div class="wrap">
+    <div class="pagina-titulo">
+        <h1>Productos</h1>
+        <p>Menú del restaurante: alimentos y bebidas con su foto, descripción e ingredientes.</p>
+    </div>
+
+    <% if (mensaje) { %><div class="ok"><%= mensaje %></div><% } %>
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+
+    <div class="card">
+        <h2>Nueva categoría</h2>
+        <form class="grid" action="/categorias" method="POST">
+            <div><label for="cat">Nombre</label><input id="cat" name="nombre" placeholder="Ej. Bebidas" required></div>
+            <div><button type="submit">Crear categoría</button></div>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Nuevo producto</h2>
+        <% if (categorias.length === 0) { %>
+            <p class="vacio">Primero crea al menos una categoría.</p>
+        <% } else { %>
+        <form action="/productos" method="POST" enctype="multipart/form-data">
+            <div class="grid">
+                <div><label for="nombre">Nombre</label><input id="nombre" name="nombre" maxlength="100" required></div>
+                <div>
+                    <label for="categoria_id">Categoría</label>
+                    <select id="categoria_id" name="categoria_id" required>
+                        <% categorias.forEach(function (c) { %>
+                            <option value="<%= c.id %>"><%= c.nombre %></option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div><label for="precio">Precio</label><input id="precio" name="precio" type="number" step="0.01" min="0" required></div>
+                <div>
+                    <label for="imagen">Foto (opcional)</label>
+                    <input id="imagen" name="imagen" type="file" accept="image/jpeg,image/png,image/webp">
+                </div>
+            </div>
+            <div class="campo">
+                <label for="descripcion">Descripción general (opcional)</label>
+                <input id="descripcion" name="descripcion" maxlength="255" placeholder="Ej: Hamburguesa de res con queso, lechuga y jitomate">
+            </div>
+            <p class="ayuda">Foto en JPG, PNG o WEBP, de máximo 3 MB. Los ingredientes fijos y móviles se configuran después, al abrir "Ingredientes" del producto.</p>
+
+            <label class="chk">
+                <input type="checkbox" id="es_temporada" name="es_temporada" value="1">
+                Es un producto de temporada (aparece en su propia sección y se oculta al vencer)
+            </label>
+            <div class="grid" id="temporada-box" hidden>
+                <div><label for="vigente_desde">Vigente desde (opcional)</label><input id="vigente_desde" name="vigente_desde" type="date"></div>
+                <div><label for="vigente_hasta">Vigente hasta</label><input id="vigente_hasta" name="vigente_hasta" type="date"></div>
+            </div>
+
+            <button type="submit">Crear producto</button>
+        </form>
+        <% } %>
+    </div>
+
+    <div class="card">
+        <h2>Menú</h2>
+        <% if (total === 0) { %>
+            <p class="vacio">Todavía no hay productos.</p>
+        <% } else { %>
+            <div class="mn-barra">
+                <div class="mn-tabs" id="tabs">
+                    <button type="button" class="mn-tab activo" data-filtro="todas">Todo</button>
+                    <% secciones.forEach(function (s) { %>
+                        <button type="button" class="mn-tab" data-filtro="<%= s.id %>"><%= s.nombre %></button>
+                    <% }) %>
+                </div>
+                <input type="search" id="buscar" class="mn-buscar" placeholder="Buscar producto…" autocomplete="off">
+            </div>
+
+            <% secciones.forEach(function (s) { %>
+                <section class="mn-seccion" data-seccion="<%= s.id %>">
+                    <h3 class="mn-titulo"><%= s.nombre %></h3>
+                    <div class="mn-rejilla">
+                        <% s.productos.forEach(function (p) { %>
+                            <article class="mn-card <%= p.activo ? '' : 'mn-off' %>" data-nombre="<%= (p.nombre + ' ' + p.categoria).toLowerCase() %>">
+                                <div class="mn-foto">
+                                    <% if (p.imagen_url) { %>
+                                        <img src="<%= p.imagen_url %>" alt="<%= p.nombre %>" loading="lazy">
+                                    <% } else { %>
+                                        <span>Sin imagen</span>
+                                    <% } %>
+                                </div>
+                                <div class="mn-cuerpo">
+                                    <div class="mn-cab">
+                                        <h4><%= p.nombre %></h4>
+                                        <span class="mn-precio"><%= dinero(p.precio) %></span>
+                                    </div>
+
+                                    <div class="mn-etiquetas">
+                                        <span class="badge <%= p.activo ? 'badge-vigente' : 'badge-vencido' %>"><%= p.activo ? 'Activo' : 'Inactivo' %></span>
+                                        <% if (p.es_temporada) { %>
+                                            <span class="badge badge-<%= p.vigencia.toLowerCase() %>"><%= p.vigencia %></span>
+                                        <% } %>
+                                    </div>
+                                    <% if (p.es_temporada) { %>
+                                        <p class="mn-desc">
+                                            <%= p.desde ? 'Del ' + fecha(p.desde) + ' ' : '' %>hasta el <%= fecha(p.hasta) %>
+                                        </p>
+                                    <% } %>
+
+                                    <% if (p.descripcion) { %><p class="mn-desc"><%= p.descripcion %></p><% } %>
+
+                                    <div class="mn-tokens">
+                                        <% if (p.fijos.length || p.quitables.length || p.extras.length) { %>
+                                            <% if (p.fijos.length) { %><div><strong>Fijos:</strong> <%= p.fijos.join(', ') %></div><% } %>
+                                            <% if (p.quitables.length) { %><div><strong>Quitables:</strong> <%= p.quitables.join(', ') %></div><% } %>
+                                            <% if (p.extras.length) { %>
+                                                <div><strong>Extras:</strong>
+                                                    <%= p.extras.map(function (e) { return e.nombre + ' (+' + dinero(e.precio) + ')'; }).join(', ') %>
+                                                </div>
+                                            <% } %>
+                                        <% } else { %>
+                                            <span class="mn-vacio">Sin ingredientes configurados</span>
+                                        <% } %>
+                                    </div>
+
+                                    <div class="mn-acciones">
+                                        <a class="btn btn-sm" href="/productos/<%= p.id %>/editar">Editar</a>
+                                        <a class="btn btn-sm" href="/productos/<%= p.id %>/ingredientes">Ingredientes</a>
+                                        <form action="/productos/<%= p.id %>/estado" method="POST" style="margin:0">
+                                            <button class="sec" type="submit"><%= p.activo ? 'Desactivar' : 'Activar' %></button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </article>
+                        <% }) %>
+                    </div>
+                </section>
+            <% }) %>
+            <p class="vacio" id="sin-resultados" hidden>No se encontró ningún producto.</p>
+        <% } %>
+    </div>
+</div>
+
+<script>
+(function () {
+    // Casilla de temporada: muestra las fechas y exige la fecha final
+    var chk = document.getElementById('es_temporada');
+    var caja = document.getElementById('temporada-box');
+    var hasta = document.getElementById('vigente_hasta');
+    if (chk) {
+        chk.addEventListener('change', function () {
+            caja.hidden = !chk.checked;
+            hasta.required = chk.checked;
+        });
+    }
+
+    // Botones de sección y buscador
+    var tabs = document.querySelectorAll('.mn-tab');
+    var secciones = document.querySelectorAll('.mn-seccion');
+    var buscar = document.getElementById('buscar');
+    var vacio = document.getElementById('sin-resultados');
+    var filtro = 'todas';
+
+    function aplicar() {
+        var txt = buscar ? buscar.value.trim().toLowerCase() : '';
+        var hayAlgo = false;
+        secciones.forEach(function (s) {
+            var visibles = 0;
+            s.querySelectorAll('.mn-card').forEach(function (c) {
+                var ok = !txt || c.dataset.nombre.indexOf(txt) !== -1;
+                c.hidden = !ok;
+                if (ok) visibles++;
+            });
+            var coincide = filtro === 'todas' || s.dataset.seccion === filtro;
+            s.hidden = !coincide || visibles === 0;
+            if (!s.hidden) hayAlgo = true;
+        });
+        if (vacio) vacio.hidden = hayAlgo;
+    }
+
+    tabs.forEach(function (t) {
+        t.addEventListener('click', function () {
+            filtro = t.dataset.filtro;
+            tabs.forEach(function (x) { x.classList.toggle('activo', x === t); });
+            aplicar();
+        });
+    });
+    if (buscar) buscar.addEventListener('input', aplicar);
+})();
+</script>
+</body>
+</html>

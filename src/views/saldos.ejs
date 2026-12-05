@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Saldos de cajas</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+    <%- include('partials/nav', { activo: 'panel' }) %>
+
+    <main class="fin-pagina">
+        <h1>Saldos de las cajas</h1>
+        <p class="mc-sub" id="estado">Cargando…</p>
+
+        <div id="saldos"></div>
+
+        <div class="mc-botones" style="margin-top:20px">
+            <a class="btn" href="/movimientos">Ver movimientos</a>
+            <a class="btn" href="/cortes">Ver cortes</a>
+            <a class="btn" href="/panel">Volver al panel</a>
+        </div>
+    </main>
+
+    <script>
+        const cont = document.getElementById('saldos');
+        const estado = document.getElementById('estado');
+
+        const dinero = n => '$' + Number(n).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const hora = iso => new Date(iso).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+
+        // Crea un elemento con clase y texto (textContent evita inyectar HTML)
+        function el(tag, clase, texto) {
+            const e = document.createElement(tag);
+            if (clase) e.className = clase;
+            if (texto !== undefined) e.textContent = texto;
+            return e;
+        }
+
+        function tarjetaTotal(titulo, valor, extra) {
+            const t = el('div', 'fin-total' + (extra ? ' ' + extra : ''));
+            t.appendChild(el('span', '', titulo));
+            t.appendChild(el('strong', '', valor));
+            return t;
+        }
+
+        function pintar(d) {
+            const nodos = [];
+
+            // Resumen general
+            const resumen = el('div', 'fin-totales');
+            resumen.appendChild(tarjetaTotal('Efectivo en cajones', dinero(d.totales.efectivoEnCajones), 'fin-total-neto'));
+            resumen.appendChild(tarjetaTotal('Cajas abiertas', d.totales.cajasAbiertas + ' de ' + d.totales.cajasTotal));
+            d.totales.otrosMetodos.forEach(m => {
+                resumen.appendChild(tarjetaTotal(m.metodo + ' (turnos abiertos)', dinero(m.neto)));
+            });
+            nodos.push(resumen);
+
+            // Una tarjeta por caja
+            const rejilla = el('div', 'sal-rejilla');
+            d.cajas.forEach(caja => {
+                const card = el('div', 'sal-card');
+
+                const cab = el('div', 'sal-cab');
+                cab.appendChild(el('h2', '', caja.nombre));
+                cab.appendChild(el('span', 'sal-badge ' + (caja.abierta ? 'sal-abierta' : 'sal-cerrada'),
+                    caja.abierta ? 'Abierta' : 'Cerrada'));
+                card.appendChild(cab);
+
+                if (!caja.abierta) {
+                    card.appendChild(el('p', 'mc-sub', 'Nadie tiene esta caja abierta ahora.'));
+                }
+
+                caja.sesiones.forEach(s => {
+                    card.appendChild(el('p', 'mc-sub',
+                        s.cajero + ' · desde las ' + hora(s.abierta_en) + ' · fondo ' + dinero(s.fondo)));
+
+                    const ef = el('div', 'sal-efectivo');
+                    ef.appendChild(el('span', '', 'Efectivo en cajón'));
+                    ef.appendChild(el('strong', '', dinero(s.efectivoEnCaja)));
+                    card.appendChild(ef);
+
+                    const tabla = el('table', 'mc-tabla');
+                    const cabTabla = el('tr');
+                    ['Método', 'Entradas', 'Salidas', 'Neto'].forEach((t, i) => {
+                        cabTabla.appendChild(el('th', i > 0 ? 'mc-der' : '', t));
+                    });
+                    const thead = el('thead');
+                    thead.appendChild(cabTabla);
+                    tabla.appendChild(thead);
+
+                    const tbody = el('tbody');
+                    s.metodos.forEach(m => {
+                        const fila = el('tr');
+                        fila.appendChild(el('td', '', m.metodo));
+                        fila.appendChild(el('td', 'mc-der', dinero(m.entradas)));
+                        fila.appendChild(el('td', 'mc-der', dinero(m.salidas)));
+                        fila.appendChild(el('td', 'mc-der', dinero(m.neto)));
+                        tbody.appendChild(fila);
+                    });
+                    tabla.appendChild(tbody);
+                    card.appendChild(tabla);
+                });
+
+                rejilla.appendChild(card);
+            });
+            nodos.push(rejilla);
+
+            cont.replaceChildren(...nodos);
+        }
+
+        async function cargar() {
+            try {
+                const r = await fetch('/saldos/datos');
+                const d = await r.json();
+                if (d.error) throw new Error(d.error);
+                pintar(d);
+                estado.textContent = 'Se actualiza solo cada 10 segundos · última vez a las ' +
+                    new Date(d.actualizado).toLocaleTimeString('es-MX');
+            } catch (e) {
+                estado.textContent = 'No se pudo actualizar. Revisa tu conexión o vuelve a iniciar sesión.';
+            }
+        }
+
+        cargar();
+        setInterval(cargar, 10000);
+    </script>
+</body>
+</html>
