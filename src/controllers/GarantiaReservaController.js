@@ -176,16 +176,17 @@ exports.resolver = async (req, res) => {
         // Devolver = sale dinero de una caja: solo el cajero de Salón con su caja abierta
         let sesion = null;
         let tipo = null;
-        if (decision === 'devolver') {
+                if (decision === 'devolver') {
             sesion = await sesionSalon(req);
             if (!sesion) {
-                return volver('La devolución sale de la caja: la registra el cajero de Salón de fiestas con su caja abierta');
+                return volver('La devolución sale de la caja: ...');
             }
             const t = await query("SELECT id FROM tipos_movimiento WHERE nombre = 'Devolución de garantía'");
-            if (t.length === 0) return volver('Falta el tipo de movimiento "Devolución de garantía" en la base de datos');
-                    try { await enviarVencidos(); } catch (e) { console.log('Limpieza automática:', e.message); }
+            if (t.length === 0) return volver('Falta el tipo de movimiento ...');
             tipo = t[0].id;
         }
+
+        try { await enviarVencidos(); } catch (e) { console.log('Limpieza automática:', e.message); }
 
         cn = await getConnection();
         q = promisify(cn.query).bind(cn);

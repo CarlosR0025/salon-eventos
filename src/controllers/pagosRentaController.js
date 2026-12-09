@@ -143,8 +143,8 @@ exports.pagar = async (req, res) => {
         if (tipo.length === 0) return volver('Falta el tipo de movimiento "Venta" en la base de datos');
 
         try { await enviarVencidos(); } catch (e) { console.log('Limpieza automática:', e.message); }
-                try { await enviarVencidos(); } catch (e) { console.log('Limpieza automática:', e.message); }
                 
+
         // Transacción: se bloquea la renta para que dos pagos a la vez no la sobrepasen
         cn = await getConnection();
         q = promisify(cn.query).bind(cn);
