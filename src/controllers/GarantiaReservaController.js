@@ -4,6 +4,8 @@ const query = promisify(conexion.query).bind(conexion);
 const getConnection = promisify(conexion.getConnection).bind(conexion);
 const { tieneAcceso, aFecha } = require('./reservasController').helpers;
 const { sesionDelCajero } = require('./pedidosController').helpers;
+const { puedeResolver } = require('../utils/garantias');
+const { enviarVencidos } = require('../utils/limpieza');
 
 // Cuota de garantía de todas las reservas de salón. Para cambiarla, cambia este número.
 const CUOTA_GARANTIA = 500;
@@ -181,6 +183,7 @@ exports.resolver = async (req, res) => {
             }
             const t = await query("SELECT id FROM tipos_movimiento WHERE nombre = 'Devolución de garantía'");
             if (t.length === 0) return volver('Falta el tipo de movimiento "Devolución de garantía" en la base de datos');
+                    try { await enviarVencidos(); } catch (e) { console.log('Limpieza automática:', e.message); }
             tipo = t[0].id;
         }
 
@@ -202,6 +205,8 @@ exports.resolver = async (req, res) => {
 
         const g = await q('SELECT id, monto, estado_garantia_id FROM garantias WHERE id = ? FOR UPDATE', [filas[0].garantia_id]);
         if (g[0].estado_garantia_id !== 1) { await q('ROLLBACK'); return volver('Esta garantía ya fue resuelta'); }
+ const puede = await puedeResolver(q, 'reserva', id);
+        if (!puede.ok) { await q('ROLLBACK'); return volver(puede.motivo); }
 
         if (decision === 'devolver') {
             // Se devuelve por el MISMO método con el que se recibió
